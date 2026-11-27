@@ -32,8 +32,7 @@ class BuildTab : SkeletonTab() {
         this.addVersionList()
         this.addStartButton()
         this.addSkipTestsCheckBox()
-        this.addSpace()
-        this.addProgressBar()
+        this.addProgressBar("构建进度")
     }
 
     private fun addSkipTestsCheckBox() {
@@ -46,7 +45,6 @@ class BuildTab : SkeletonTab() {
     }
 
     private fun addVersionList() {
-        val titledPane = TitledPane("选择版本", this.listView)
         this.listView.cellFactory = Callback<ListView<String>, ListCell<String>> {
             object : CheckBoxListCell<String>({ item ->
                 checkStates.getOrPut(item) { SimpleBooleanProperty(false) }
@@ -66,7 +64,7 @@ class BuildTab : SkeletonTab() {
                 }
             }
         }
-        this.leftBox.children.add(titledPane)
+        this.addListPanel("选择版本", this.listView)
     }
 
     override fun onFileChooserUpdate() {
@@ -82,6 +80,7 @@ class BuildTab : SkeletonTab() {
     private fun addStartButton() {
         val box = HBox()
         val button = Button()
+        button.styleClass.add("primary-button")
         box.children.add(button)
         HBox.setHgrow(button, Priority.ALWAYS)
         button.maxWidth = Double.MAX_VALUE

@@ -4,6 +4,7 @@ import javafx.collections.FXCollections
 import javafx.collections.ListChangeListener
 import javafx.collections.ObservableList
 import javafx.scene.control.*
+import javafx.scene.layout.Priority
 import javafx.scene.layout.VBox
 import javafx.util.Callback
 import java.util.function.Predicate
@@ -35,6 +36,9 @@ class WritableUniqueListView<T> : VBox(), Iterable<T> {
 
     init {
         this.children.add(this.listView)
+        this.listView.minHeight = 0.0
+        this.listView.maxWidth = Double.MAX_VALUE
+        setVgrow(this.listView, Priority.ALWAYS)
     }
 
     fun add(element: T) {

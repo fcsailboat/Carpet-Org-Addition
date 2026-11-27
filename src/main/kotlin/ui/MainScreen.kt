@@ -8,17 +8,27 @@ import javafx.scene.control.TabPane
 import javafx.scene.layout.Priority
 import javafx.scene.layout.VBox
 import javafx.scene.layout.VBox.setVgrow
+import javafx.scene.text.Font
 import javafx.stage.Stage
 
 class MainScreen : Application() {
     override fun start(stage: Stage) {
         val root = VBox()
+        this.applyFontProfile(root)
         this.addTabPane(root)
-        val scene = Scene(root, 960.0, 650.0)
+        val scene = Scene(root, 1040.0, 720.0)
         stage.title = "Publisher"
         stage.scene = scene
         this.loadStylesheet(scene)
         stage.show()
+        stage.centerOnScreen()
+    }
+
+    private fun applyFontProfile(root: VBox) {
+        val families = Font.getFamilies()
+        root.styleClass.add(
+            if ("Noto Sans SC Medium" in families) "ui-font-medium" else "ui-font-fallback"
+        )
     }
 
     private fun loadStylesheet(scene: Scene) {
@@ -32,6 +42,7 @@ class MainScreen : Application() {
 
     private fun addTabPane(box: VBox) {
         val tabPane = TabPane()
+        tabPane.styleClass.add("main-tab-pane")
         setVgrow(tabPane, Priority.ALWAYS)
         tabPane.tabs.add(Tab("构建", BuildTab()))
         tabPane.tabs.add(Tab("发布", PublishTab()))

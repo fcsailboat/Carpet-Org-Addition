@@ -5,14 +5,12 @@ import javafx.application.Platform
 import javafx.concurrent.Task
 import javafx.concurrent.Worker
 import javafx.embed.swing.SwingFXUtils
-import javafx.geometry.Pos
 import javafx.scene.control.*
 import javafx.scene.image.Image
 import javafx.scene.image.ImageView
 import javafx.scene.input.TransferMode
 import javafx.scene.layout.HBox
 import javafx.scene.layout.Priority
-import javafx.scene.layout.VBox
 import javafx.stage.FileChooser
 import publish.JarUploader
 import publish.Metadata
@@ -34,8 +32,7 @@ class PublishTab : SkeletonTab() {
         this.addCurrentProceed()
         this.addFileListPanel()
         this.addPublishButton()
-        this.addSpace()
-        this.addProgressBar()
+        this.addProgressBar("发布进度")
         val files = AppConfiguration.getStaging().listFiles()?.asList() ?: listOf()
         this.listView.addAll(files)
         Platform.runLater {
@@ -46,6 +43,7 @@ class PublishTab : SkeletonTab() {
     private fun addPublishButton() {
         val box = HBox(8.0)
         val publishButton = Button("发布")
+        publishButton.styleClass.add("primary-button")
         val cooldownButton = CooldownButton(publishButton)
         val cancelPublishButton = Button("取消发布")
         HBox.setHgrow(publishButton, Priority.ALWAYS)
@@ -289,7 +287,6 @@ class PublishTab : SkeletonTab() {
     }
 
     private fun addFileListPanel() {
-        val box = VBox(8.0)
         this.listView.addListChangeListener { change ->
             while (change.next()) {
                 val removed = change.removed
@@ -304,9 +301,11 @@ class PublishTab : SkeletonTab() {
                     if (empty || file == null) {
                         text = null
                         graphic = null
+                        tooltip = null
                     } else {
                         text = file.name
                         graphic = getFileIcon(file)
+                        tooltip = Tooltip(file.name)
                     }
                 }
             }
@@ -375,22 +374,20 @@ class PublishTab : SkeletonTab() {
         this.listView.sorter = { o1, o2 ->
             this.getMetadata(o1).compareTo(this.getMetadata(o2))
         }
-        box.children.add(this.listView)
-        val title = TitledPane("选择文件", box)
-        this.addFileListButton(box)
-        this.leftBox.children.add(title)
+        this.addListPanel("选择文件", this.listView, this.createFileListButtons())
     }
 
-    private fun addFileListButton(parent: VBox) {
-        val box = HBox(20.0)
+    private fun createFileListButtons(): HBox {
+        val box = HBox(8.0)
         val clear = Button("清空")
         val selection = Button("选择...")
-        val buttonWidth = 70.0
-        clear.prefWidth = buttonWidth
+        for (button in listOf(clear, selection)) {
+            button.maxWidth = Double.MAX_VALUE
+            HBox.setHgrow(button, Priority.ALWAYS)
+        }
         clear.onAction = {
             this.listView.clear()
         }
-        selection.prefWidth = buttonWidth
         selection.onAction = {
             val chooser = FileChooser().apply {
                 title = "选择文件"
@@ -406,10 +403,8 @@ class PublishTab : SkeletonTab() {
             clear.isDisable = it != WorkStatus.READY
             selection.isDisable = it != WorkStatus.READY
         }
-        box.children.add(clear)
-        box.children.add(selection)
-        box.alignment = Pos.CENTER
-        parent.children.add(box)
+        box.children.addAll(clear, selection)
+        return box
     }
 
     private fun getFileIcon(file: File): ImageView {

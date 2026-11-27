@@ -5,11 +5,13 @@ import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.concurrent.Task
 import javafx.concurrent.Worker
-import javafx.scene.control.*
+import javafx.scene.control.Button
+import javafx.scene.control.ListCell
+import javafx.scene.control.ListView
+import javafx.scene.control.Tooltip
 import javafx.scene.control.cell.CheckBoxListCell
 import javafx.scene.layout.HBox
 import javafx.scene.layout.Priority
-import javafx.scene.layout.VBox
 import javafx.util.Callback
 import org.eclipse.jgit.api.Git
 import util.countOutgoingCommits
@@ -29,12 +31,10 @@ class PushTab : SkeletonTab() {
         this.addFileChooser()
         this.addVersionList()
         this.addStartButton()
-        this.addSpace()
-        this.addProgressBar()
+        this.addProgressBar("推送进度")
     }
 
     private fun addVersionList() {
-        val box = VBox(3.0)
         this.listView.cellFactory = Callback<ListView<String>, ListCell<String>> {
             object : CheckBoxListCell<String>({ item ->
                 checkStates.getOrPut(item) { SimpleBooleanProperty(false) }
@@ -48,7 +48,7 @@ class PushTab : SkeletonTab() {
                     val count = this@PushTab.outgoingCommitCounts[item]
                     text = when {
                         count == null -> "$item（无上游分支）"
-                        count > 0 -> "$item（$count 个传出提交）"
+                        count > 0 -> "$item（${count}个传出提交）"
                         else -> item
                     }
                     val outgoing = if (count == null) "无上游分支" else "$count 个"
@@ -69,14 +69,13 @@ class PushTab : SkeletonTab() {
         this.stateHolder.addChangeListener {
             refreshButton.isDisable = it != WorkStatus.READY
         }
-        box.children.addAll(this.listView, refreshButton)
-        val titledPane = TitledPane("选择分支", box)
-        this.leftBox.children.add(titledPane)
+        this.addListPanel("选择分支", this.listView, refreshButton)
     }
 
     private fun addStartButton() {
         val box = HBox()
         val button = Button()
+        button.styleClass.add("primary-button")
         box.children.add(button)
         HBox.setHgrow(button, Priority.ALWAYS)
         button.maxWidth = Double.MAX_VALUE

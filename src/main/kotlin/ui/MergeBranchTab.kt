@@ -6,10 +6,12 @@ import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.concurrent.Task
 import javafx.concurrent.Worker
-import javafx.scene.control.*
+import javafx.scene.control.Alert
+import javafx.scene.control.Button
+import javafx.scene.control.ButtonType
+import javafx.scene.control.CheckBox
 import javafx.scene.layout.HBox
 import javafx.scene.layout.Priority
-import javafx.scene.layout.VBox
 import org.eclipse.jgit.api.Git
 import publish.Branch
 import publish.MinecraftVersion
@@ -31,8 +33,7 @@ class MergeBranchTab : SkeletonTab() {
         this.addBranchList()
         this.addMergeButton()
         this.addRunClientCheckBox()
-        this.addSpace()
-        this.addProgressBar()
+        this.addProgressBar("合并进度")
     }
 
     private fun addRunClientCheckBox() {
@@ -45,6 +46,7 @@ class MergeBranchTab : SkeletonTab() {
     private fun addMergeButton() {
         val box = HBox()
         val button = Button()
+        button.styleClass.add("primary-button")
         this.stateHolder.addChangeValidator {
             if (it == WorkStatus.RUNNING) {
                 if (this.isOrdered()) {
@@ -194,7 +196,6 @@ class MergeBranchTab : SkeletonTab() {
         this.listView.toList().stream().filter { branch -> branch.isChecked() }.toList()
 
     private fun addBranchList() {
-        val box = VBox(3.0)
         this.listView.sorter = { o1, o2 ->
             if (o1.isChecked() && !o2.isChecked()) {
                 -1
@@ -224,12 +225,7 @@ class MergeBranchTab : SkeletonTab() {
             button.isDisable = disable
         }
         button.maxWidth = Double.MAX_VALUE
-        HBox.setHgrow(button, Priority.ALWAYS)
-        box.style = "-fx-padding: 1px;"
-        box.children.add(this.listView)
-        box.children.add(button)
-        val title = TitledPane("选择分支", box)
-        this.leftBox.children.add(title)
+        this.addListPanel("选择分支", this.listView, button)
     }
 
     private fun comparator(o1: Branch, o2: Branch): Int {
