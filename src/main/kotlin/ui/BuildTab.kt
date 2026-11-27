@@ -33,6 +33,9 @@ class BuildTab : SkeletonTab() {
         this.addStartButton()
         this.addSkipTestsCheckBox()
         this.addProgressBar("构建进度")
+        this.stateHolder.addChangeListener {
+            this.setProgressAnimationActive(it == WorkStatus.RUNNING)
+        }
     }
 
     private fun addSkipTestsCheckBox() {

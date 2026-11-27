@@ -33,6 +33,9 @@ class PublishTab : SkeletonTab() {
         this.addFileListPanel()
         this.addPublishButton()
         this.addProgressBar("发布进度")
+        this.stateHolder.addChangeListener {
+            this.setProgressAnimationActive(it == WorkStatus.RUNNING)
+        }
         val files = AppConfiguration.getStaging().listFiles()?.asList() ?: listOf()
         this.listView.addAll(files)
         Platform.runLater {

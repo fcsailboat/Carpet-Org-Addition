@@ -24,7 +24,7 @@ class MergeBranchTab : SkeletonTab() {
     private val listView = WritableUniqueListView<Branch>()
     private val checkStates = HashMap<Branch, BooleanProperty>()
     private val branches = HashMap<String, Branch>()
-    private val stateHolder = WorkStateHolder<WorkStatus>(WorkStatus.READY)
+    private val stateHolder = WorkStateHolder(WorkStatus.READY)
     private val runClient = CheckBox("运行客户端")
 
     init {
@@ -34,6 +34,9 @@ class MergeBranchTab : SkeletonTab() {
         this.addMergeButton()
         this.addRunClientCheckBox()
         this.addProgressBar("合并进度")
+        this.stateHolder.addChangeListener {
+            this.setProgressAnimationActive(it == WorkStatus.RUNNING)
+        }
     }
 
     private fun addRunClientCheckBox() {

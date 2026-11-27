@@ -1,6 +1,10 @@
 package ui
 
 import AppConfiguration
+import javafx.animation.Interpolator
+import javafx.animation.KeyFrame
+import javafx.animation.KeyValue
+import javafx.animation.Timeline
 import javafx.application.Platform
 import javafx.concurrent.Task
 import javafx.concurrent.Worker
@@ -9,14 +13,25 @@ import javafx.geometry.Pos
 import javafx.scene.Node
 import javafx.scene.control.*
 import javafx.scene.layout.*
+import javafx.scene.paint.Color
+import javafx.scene.paint.CycleMethod
+import javafx.scene.paint.LinearGradient
+import javafx.scene.paint.Stop
+import javafx.scene.shape.Rectangle
 import javafx.stage.DirectoryChooser
+import javafx.util.Duration
 import java.text.DecimalFormat
+import kotlin.math.abs
 
 abstract class SkeletonTab : VBox() {
     protected val leftBox = VBox(8.0)
     protected val rightBox = VBox(8.0)
     private val progressBar = ProgressBar()
     private val progressBarLabel = Label()
+    private var progressAnimation: Timeline? = null
+    private var progressMax: Int = 0
+    private val progressShimmer = Rectangle()
+    private var progressShimmerAnimation: Timeline? = null
     protected val folderPathField = TextField()
     protected val fileBrowseButton = Button("浏览...")
     private val splitPane = SplitPane()
@@ -87,7 +102,30 @@ abstract class SkeletonTab : VBox() {
         val titleLabel = Label(title)
         titleLabel.styleClass.add("progress-title")
         titleLabel.maxWidth = Double.MAX_VALUE
-        val stack = StackPane(this.progressBar, this.progressBarLabel)
+        this.progressShimmer.isVisible = false
+        this.progressShimmer.heightProperty().bind(this.progressBar.heightProperty())
+        this.progressShimmer.fill = LinearGradient(
+            0.0, 0.0, 1.0, 0.0, true, CycleMethod.NO_CYCLE,
+            Stop(0.0, Color.TRANSPARENT),
+            Stop(0.5, Color.rgb(255, 255, 255, 0.35)),
+            Stop(1.0, Color.TRANSPARENT)
+        )
+        val shimmerPane = Pane()
+        shimmerPane.isMouseTransparent = true
+        shimmerPane.prefWidthProperty().bind(this.progressBar.widthProperty())
+        shimmerPane.prefHeightProperty().bind(this.progressBar.heightProperty())
+        shimmerPane.maxWidth = Double.MAX_VALUE
+        shimmerPane.maxHeight = Double.MAX_VALUE
+        val shimmerClip = Rectangle()
+        shimmerClip.widthProperty().bind(
+            this.progressBar.widthProperty().multiply(this.progressBar.progressProperty())
+        )
+        shimmerClip.heightProperty().bind(this.progressBar.heightProperty())
+        shimmerClip.arcWidth = 12.0
+        shimmerClip.arcHeight = 12.0
+        shimmerPane.clip = shimmerClip
+        shimmerPane.children.add(this.progressShimmer)
+        val stack = StackPane(this.progressBar, shimmerPane, this.progressBarLabel)
         stack.alignment = Pos.CENTER
         stack.maxWidth = Double.MAX_VALUE
         this.progressBar.maxWidth = Double.MAX_VALUE
@@ -97,7 +135,43 @@ abstract class SkeletonTab : VBox() {
         box.maxWidth = Double.MAX_VALUE
         box.children.addAll(titleLabel, stack)
         this.leftBox.children.add(box)
+        this.progressBar.progressProperty().addListener { _, _, newValue ->
+            this.updateProgressLabel(newValue.toDouble(), this.progressMax)
+        }
         this.setProgress(0.0, 0)
+    }
+
+    protected fun setProgressAnimationActive(active: Boolean) {
+        if (active) {
+            this.startProgressShimmer()
+        } else {
+            this.stopProgressShimmer()
+        }
+    }
+
+    private fun startProgressShimmer() {
+        this.stopProgressShimmer()
+        val stripeWidth = 90.0
+        this.progressShimmer.width = stripeWidth
+        this.progressShimmer.isVisible = true
+        val start = -stripeWidth
+        val end = this.progressBar.width + stripeWidth
+        this.progressShimmerAnimation = Timeline(
+            KeyFrame(Duration.ZERO, KeyValue(this.progressShimmer.translateXProperty(), start)),
+            KeyFrame(
+                Duration.millis(1100.0),
+                KeyValue(this.progressShimmer.translateXProperty(), end, Interpolator.LINEAR)
+            )
+        ).apply {
+            this.cycleCount = Timeline.INDEFINITE
+            this.play()
+        }
+    }
+
+    private fun stopProgressShimmer() {
+        this.progressShimmerAnimation?.stop()
+        this.progressShimmerAnimation = null
+        this.progressShimmer.isVisible = false
     }
 
     protected fun addListPanel(title: String, list: Node, action: Node? = null) {
@@ -177,11 +251,34 @@ abstract class SkeletonTab : VBox() {
     }
 
     protected fun setProgress(progress: Double, max: Int) {
-        if (max == 0) {
+        this.progressMax = max
+        this.progressAnimation?.stop()
+        this.progressAnimation = null
+        val target = progress.coerceIn(0.0, 1.0)
+        if (max == 0 || target <= 0.0) {
             this.progressBar.progress = 0.0
+            this.updateProgressLabel(0.0, max)
+            return
+        }
+        if (abs(this.progressBar.progress - target) < 0.001) {
+            this.progressBar.progress = target
+            this.updateProgressLabel(target, max)
+            return
+        }
+        this.progressAnimation = Timeline(
+            KeyFrame(
+                Duration.millis(260.0),
+                KeyValue(this.progressBar.progressProperty(), target, Interpolator.EASE_OUT)
+            )
+        ).apply {
+            this.play()
+        }
+    }
+
+    private fun updateProgressLabel(progress: Double, max: Int) {
+        if (max == 0) {
             this.progressBarLabel.text = "0%"
         } else {
-            this.progressBar.progress = progress
             this.progressBarLabel.text = "${FORMATTER.format(100 * progress)}% [${(progress * max).toInt()}/$max]"
         }
     }

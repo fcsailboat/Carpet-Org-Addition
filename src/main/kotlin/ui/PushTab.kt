@@ -32,6 +32,9 @@ class PushTab : SkeletonTab() {
         this.addVersionList()
         this.addStartButton()
         this.addProgressBar("推送进度")
+        this.stateHolder.addChangeListener {
+            this.setProgressAnimationActive(it == WorkStatus.RUNNING)
+        }
     }
 
     private fun addVersionList() {
@@ -142,7 +145,7 @@ class PushTab : SkeletonTab() {
                     logDividingLineLater()
                     logMessageLater("正在推送分支：$version [${index + 1}/$totals]")
                     // TODO 替换为实际推送
-                    Thread.sleep(1000L)
+                    Thread.sleep(3000L)
                     if (stateHolder.cancel) {
                         break
                     }
