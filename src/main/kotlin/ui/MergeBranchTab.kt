@@ -64,6 +64,7 @@ class MergeBranchTab : SkeletonTab() {
             return@addChangeValidator true
         }
         this.stateHolder.addChangeListener {
+            button.setDangerStyle(it == WorkStatus.RUNNING || it == WorkStatus.STOPPING)
             when (it) {
                 WorkStatus.READY -> button.text = "合并分支"
                 WorkStatus.RUNNING -> button.text = "停止合并"
@@ -228,6 +229,7 @@ class MergeBranchTab : SkeletonTab() {
             button.isDisable = disable
         }
         button.maxWidth = Double.MAX_VALUE
+        this.listView.setPlaceholder("未找到可合并的版本分支")
         this.addListPanel("选择分支", this.listView, button)
     }
 

@@ -153,6 +153,13 @@
     -fx-padding: 0;
 }
 
+.list-placeholder {
+    -fx-text-fill: #8a95a3;
+    -fx-font-size: 13px;
+    -fx-text-alignment: center;
+    -fx-padding: 24;
+}
+
 .list-card .list-cell {
     -fx-padding: 6 8;
     -fx-background-insets: 0;
@@ -214,10 +221,10 @@
 .button {
     -fx-background-color: #fbfbfb;
     -fx-background-insets: 0;
-    -fx-background-radius: 4;
+    -fx-background-radius: 8;
     -fx-border-color: #d6d6d6;
     -fx-border-width: 1;
-    -fx-border-radius: 4;
+    -fx-border-radius: 8;
     -fx-text-fill: #1b1b1b;
     -fx-padding: 6 14;
     -fx-cursor: hand;
@@ -250,6 +257,22 @@
 .button.primary-button:pressed {
     -fx-background-color: #004a8f;
     -fx-border-color: #004a8f;
+}
+
+.button.danger-button {
+    -fx-background-color: #c42b1c;
+    -fx-border-color: #c42b1c;
+    -fx-text-fill: #ffffff;
+}
+
+.button.danger-button:hover {
+    -fx-background-color: #a92316;
+    -fx-border-color: #a92316;
+}
+
+.button.danger-button:pressed {
+    -fx-background-color: #8f1d12;
+    -fx-border-color: #8f1d12;
 }
 
 /* ---------- 进度 ---------- */

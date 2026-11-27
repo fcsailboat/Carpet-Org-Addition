@@ -3,9 +3,11 @@ package ui
 import javafx.collections.FXCollections
 import javafx.collections.ListChangeListener
 import javafx.collections.ObservableList
+import javafx.geometry.Pos
 import javafx.scene.control.*
 import javafx.scene.layout.Priority
 import javafx.scene.layout.VBox
+import javafx.scene.text.TextAlignment
 import javafx.util.Callback
 import java.util.function.Predicate
 
@@ -39,6 +41,16 @@ class WritableUniqueListView<T> : VBox(), Iterable<T> {
         this.listView.minHeight = 0.0
         this.listView.maxWidth = Double.MAX_VALUE
         setVgrow(this.listView, Priority.ALWAYS)
+    }
+
+    fun setPlaceholder(text: String) {
+        val label = Label(text)
+        label.styleClass.add("list-placeholder")
+        label.isWrapText = true
+        label.maxWidth = 280.0
+        label.alignment = Pos.CENTER
+        label.textAlignment = TextAlignment.CENTER
+        this.listView.placeholder = label
     }
 
     fun add(element: T) {

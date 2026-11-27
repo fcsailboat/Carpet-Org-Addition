@@ -72,6 +72,7 @@ class PushTab : SkeletonTab() {
         this.stateHolder.addChangeListener {
             refreshButton.isDisable = it != WorkStatus.READY
         }
+        this.listView.setPlaceholder("未找到版本分支，请选择仓库目录后刷新")
         this.addListPanel("选择分支", this.listView, refreshButton)
     }
 
@@ -97,6 +98,7 @@ class PushTab : SkeletonTab() {
             }
         }
         this.stateHolder.addChangeListener {
+            button.setDangerStyle(it == WorkStatus.RUNNING || it == WorkStatus.STOPPING)
             when (it) {
                 WorkStatus.READY -> {
                     button.text = "开始推送"

@@ -67,6 +67,7 @@ class BuildTab : SkeletonTab() {
                 }
             }
         }
+        this.listView.setPlaceholder("未找到版本分支，请选择包含版本分支的仓库目录")
         this.addListPanel("选择版本", this.listView)
     }
 
@@ -102,6 +103,7 @@ class BuildTab : SkeletonTab() {
             }
         }
         this.stateHolder.addChangeListener {
+            button.setDangerStyle(it == WorkStatus.RUNNING || it == WorkStatus.STOPPING)
             when (it) {
                 WorkStatus.READY -> {
                     button.text = "开始构建"

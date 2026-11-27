@@ -174,6 +174,12 @@ abstract class SkeletonTab : VBox() {
         this.progressShimmer.isVisible = false
     }
 
+    protected fun Button.setDangerStyle(danger: Boolean) {
+        this.styleClass.remove("primary-button")
+        this.styleClass.remove("danger-button")
+        this.styleClass.add(if (danger) "danger-button" else "primary-button")
+    }
+
     protected fun addListPanel(title: String, list: Node, action: Node? = null) {
         val content = VBox(6.0)
         content.styleClass.add("list-card-content")

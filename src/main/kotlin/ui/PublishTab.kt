@@ -87,6 +87,7 @@ class PublishTab : SkeletonTab() {
             this.stateHolder.cancel = it == WorkStatus.STOPPING
         }
         this.stateHolder.addChangeListener {
+            publishButton.setDangerStyle(it == WorkStatus.RUNNING || it == WorkStatus.STOPPING)
             when (it) {
                 WorkStatus.READY -> {
                     publishButton.text = "发布"
@@ -377,6 +378,7 @@ class PublishTab : SkeletonTab() {
         this.listView.sorter = { o1, o2 ->
             this.getMetadata(o1).compareTo(this.getMetadata(o2))
         }
+        this.listView.setPlaceholder("暂无文件，可拖入.jar或点击“选择...”")
         this.addListPanel("选择文件", this.listView, this.createFileListButtons())
     }
 
