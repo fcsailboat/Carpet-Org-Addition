@@ -57,9 +57,9 @@ public class FinderByNameCommand extends AbstractClientCommand {
                         .then(ClientCommands.literal("enchantment")
                                 .then(ClientCommands.argument("enchantment", new ClientObjectArgumentType.ClientEnchantmentArgumentType(true))
                                         .executes(context -> searchTradeEnchantedBook(context, FinderCommand.DEFAULT_HORIZONTAL_RADIUS))
-                                        .then(ClientCommands.argument("radius", IntegerArgumentType.integer(0, FinderCommand.MAX_HORIZONTAL_RADIUS))
+                                        .then(ClientCommands.argument("radius", IntegerArgument.integer(0, FinderCommand.MAX_HORIZONTAL_RADIUS))
                                                 .suggests(suggestionDefaultDistance())
-                                                .executes(context -> searchTradeEnchantedBook(context, IntegerArgumentType.getInteger(context, "radius"))))))));
+                                                .executes(context -> searchTradeEnchantedBook(context, IntegerArgument.getInteger(context, "radius"))))))));
     }
 
     private SuggestionProvider<FabricClientCommandSource> suggestionDefaultDistance() {
