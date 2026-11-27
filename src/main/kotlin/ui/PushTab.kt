@@ -1,0 +1,226 @@
+package ui
+
+import Publisher
+import javafx.beans.property.BooleanProperty
+import javafx.beans.property.SimpleBooleanProperty
+import javafx.concurrent.Task
+import javafx.concurrent.Worker
+import javafx.scene.control.*
+import javafx.scene.control.cell.CheckBoxListCell
+import javafx.scene.layout.HBox
+import javafx.scene.layout.Priority
+import javafx.scene.layout.VBox
+import javafx.util.Callback
+import org.eclipse.jgit.api.Git
+import util.countOutgoingCommits
+import util.listVersion
+import java.io.File
+import java.io.IOException
+import java.nio.file.Path.of
+
+class PushTab : SkeletonTab() {
+    private val listView = WritableUniqueListView<String>()
+    private val checkStates = HashMap<String, BooleanProperty>()
+    private val outgoingCommitCounts = HashMap<String, Int?>()
+    private val stateHolder = WorkStateHolder(WorkStatus.READY)
+
+    init {
+        this.addCurrentProceed()
+        this.addFileChooser()
+        this.addVersionList()
+        this.addStartButton()
+        this.addSpace()
+        this.addProgressBar()
+    }
+
+    private fun addVersionList() {
+        val box = VBox(3.0)
+        this.listView.cellFactory = Callback<ListView<String>, ListCell<String>> {
+            object : CheckBoxListCell<String>({ item ->
+                checkStates.getOrPut(item) { SimpleBooleanProperty(false) }
+            }) {
+                override fun updateItem(item: String?, empty: Boolean) {
+                    super.updateItem(item, empty)
+                    if (empty || item == null) {
+                        tooltip = null
+                        return
+                    }
+                    val count = this@PushTab.outgoingCommitCounts[item]
+                    text = when {
+                        count == null -> "$item（无上游分支）"
+                        count > 0 -> "$item（$count 个传出提交）"
+                        else -> item
+                    }
+                    val outgoing = if (count == null) "无上游分支" else "$count 个"
+                    tooltip = Tooltip(
+                        "传出提交：$outgoing"
+                    )
+                }
+            }.apply {
+                this.isDisable = stateHolder.workState != WorkStatus.READY
+                stateHolder.addChangeListener {
+                    this.isDisable = it != WorkStatus.READY
+                }
+            }
+        }
+        val refreshButton = Button("刷新")
+        refreshButton.maxWidth = Double.MAX_VALUE
+        refreshButton.onAction = { this.onFileChooserUpdate() }
+        this.stateHolder.addChangeListener {
+            refreshButton.isDisable = it != WorkStatus.READY
+        }
+        box.children.addAll(this.listView, refreshButton)
+        val titledPane = TitledPane("选择分支", box)
+        this.leftBox.children.add(titledPane)
+    }
+
+    private fun addStartButton() {
+        val box = HBox()
+        val button = Button()
+        box.children.add(button)
+        HBox.setHgrow(button, Priority.ALWAYS)
+        button.maxWidth = Double.MAX_VALUE
+        this.stateHolder.addChangeListener {
+            this.fileBrowseButton.isDisable = it != WorkStatus.READY
+            button.isDisable = it == WorkStatus.STOPPING
+        }
+        this.stateHolder.addChangeListener {
+            if (it == WorkStatus.READY) {
+                this.setCurrentProceed("无")
+            }
+        }
+        this.stateHolder.addChangeListener {
+            if (it == WorkStatus.STOPPING) {
+                this.stateHolder.cancel = true
+            }
+        }
+        this.stateHolder.addChangeListener {
+            when (it) {
+                WorkStatus.READY -> {
+                    button.text = "开始推送"
+                }
+
+                WorkStatus.RUNNING -> {
+                    button.text = "停止推送"
+                }
+
+                WorkStatus.STOPPING -> {
+                    button.text = "正在停止..."
+                }
+            }
+        }
+        this.stateHolder.changeWorkState(WorkStatus.READY)
+        button.setOnAction {
+            when (this.stateHolder.workState) {
+                WorkStatus.RUNNING -> this.stateHolder.changeWorkState(WorkStatus.STOPPING)
+                WorkStatus.READY -> this.startPushTask()
+                else -> {}
+            }
+        }
+        this.leftBox.children.add(box)
+    }
+
+    private fun startPushTask() {
+        val list = this.listView.toList().stream().filter { it.isChecked() }.toList().reversed()
+        if (list.isEmpty()) {
+            this.logMessage("未选择任何分支！")
+            return
+        }
+        this.stateHolder.changeWorkState(WorkStatus.RUNNING)
+        this.stateHolder.cancel = false
+        val totals = list.size
+        val task = object : Task<Unit>() {
+            override fun call() {
+                updateProgress(0L, totals.toLong())
+                val workingDirectory = File(folderPathField.text)
+                val git = Git.open(workingDirectory)
+                for ((index, version) in list.withIndex()) {
+                    if (stateHolder.cancel) {
+                        break
+                    }
+                    updateMessage(version)
+                    logEmptyMessage()
+                    logDividingLineLater()
+                    updateProgress(index.toLong() + 1, totals.toLong())
+                }
+            }
+        }
+        task.progressProperty().addListener { _, _, newValue ->
+            this.setProgress(newValue.toDouble(), totals)
+        }
+        task.messageProperty().addListener { _, _, newValue ->
+            this.setCurrentProceed(newValue)
+        }
+        task.addFinishedListener {
+            try {
+                when (it) {
+                    Worker.State.SUCCEEDED -> {
+                        if (this.stateHolder.cancel) {
+                            this.logMessage("推送已停止！")
+                        } else {
+                            this.logMessage("推送完成！")
+                        }
+                    }
+
+                    Worker.State.FAILED -> {
+                        this.logMessage("错误: ${task.exception?.asString()}")
+                    }
+
+                    else -> {}
+                }
+            } finally {
+                this.stateHolder.changeWorkState(WorkStatus.READY)
+            }
+        }
+        Thread(task, "Push Worker").start()
+    }
+
+    override fun onFileChooserUpdate() {
+        val versions = listVersion(of(folderPathField.text))
+        this.clearMessage()
+        this.checkStates.clear()
+        this.outgoingCommitCounts.clear()
+        var repositoryOpened = false
+        try {
+            Git.open(File(this.folderPathField.text)).use { git ->
+                for (version in versions) {
+                    this.outgoingCommitCounts[version] = countOutgoingCommits(git, version)
+                }
+            }
+            repositoryOpened = true
+        } catch (e: IOException) {
+            Publisher.LOGGER.error("无法打开Git仓库：${this.folderPathField.text}", e)
+            this.logMessage("无法打开Git仓库：${this.folderPathField.text}")
+        }
+        for (version in versions) {
+            val count = this.outgoingCommitCounts[version] ?: continue
+            if (count > 0) {
+                this.checkStates[version] = SimpleBooleanProperty(true)
+            }
+        }
+        this.listView.clear()
+        this.listView.addAll(versions)
+        if (repositoryOpened) {
+            this.logOutgoingBranches(versions)
+        }
+    }
+
+    private fun logOutgoingBranches(versions: List<String>) {
+        val branches = versions.filter { (this.outgoingCommitCounts[it] ?: 0) > 0 }
+        if (branches.isEmpty()) {
+            this.logMessage("未检测到有传出提交的分支")
+        } else {
+            this.logMessage("已自动勾选${branches.size}个有传出提交的分支：${branches.joinToString("、")}")
+        }
+    }
+
+    private fun String.isChecked(): Boolean {
+        return checkStates[this]?.value ?: false
+    }
+
+    private enum class WorkStatus {
+        READY,
+        RUNNING,
+        STOPPING
+    }
+}

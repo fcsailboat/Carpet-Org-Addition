@@ -4,6 +4,7 @@ import AppConfiguration
 import meta.VersionFormats
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.errors.RepositoryNotFoundException
+import org.eclipse.jgit.lib.BranchTrackingStatus
 import java.awt.Desktop
 import java.io.File
 import java.nio.file.FileAlreadyExistsException
@@ -40,6 +41,13 @@ fun listVersion(path: Path): List<String> {
         list.add(branch)
     }
     return list.stream().sorted { s1, s2 -> versionCompare(s1, s2) }.toList()
+}
+
+/**
+ * 统计本地分支相对于其上游分支的传出提交数量，未设置上游分支（或上游分支不存在）时返回null
+ */
+fun countOutgoingCommits(git: Git, branch: String): Int? {
+    return BranchTrackingStatus.of(git.repository, branch)?.aheadCount
 }
 
 fun versionCompare(s1: String, s2: String): Int {

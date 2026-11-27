@@ -36,6 +36,7 @@ class MainScreen : Application() {
         tabPane.tabs.add(Tab("构建", BuildTab()))
         tabPane.tabs.add(Tab("发布", PublishTab()))
         tabPane.tabs.add(Tab("合并分支", MergeBranchTab()))
+        tabPane.tabs.add(Tab("推送", PushTab()))
         tabPane.tabClosingPolicy = TabPane.TabClosingPolicy.UNAVAILABLE
         tabPane.tabDragPolicy = TabPane.TabDragPolicy.REORDER
         box.children.add(tabPane)
