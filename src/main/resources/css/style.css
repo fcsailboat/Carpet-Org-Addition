@@ -63,6 +63,7 @@
     -fx-background-insets: 0;
     -fx-border-color: transparent transparent #005fb8 transparent;
     -fx-border-width: 0 0 3 0;
+    -fx-cursor: default;
 }
 
 .main-tab-pane > .tab-header-area > .headers-region > .tab .tab-label {

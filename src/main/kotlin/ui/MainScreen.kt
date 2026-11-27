@@ -5,6 +5,7 @@ import javafx.application.Application
 import javafx.scene.Scene
 import javafx.scene.control.Tab
 import javafx.scene.control.TabPane
+import javafx.scene.image.Image
 import javafx.scene.layout.Priority
 import javafx.scene.layout.VBox
 import javafx.scene.layout.VBox.setVgrow
@@ -20,8 +21,20 @@ class MainScreen : Application() {
         stage.title = "Publisher"
         stage.scene = scene
         this.loadStylesheet(scene)
+        this.loadIcons(stage)
         stage.show()
         stage.centerOnScreen()
+    }
+
+    private fun loadIcons(stage: Stage) {
+        for (size in listOf(16, 32, 48, 64, 128, 256)) {
+            val resource = MainScreen::class.java.getResource("/icons/publisher-$size.png")
+            if (resource == null) {
+                Publisher.LOGGER.warn("Missing icon: /icons/publisher-$size.png")
+                continue
+            }
+            stage.icons.add(Image(resource.toExternalForm()))
+        }
     }
 
     private fun applyFontProfile(root: VBox) {
