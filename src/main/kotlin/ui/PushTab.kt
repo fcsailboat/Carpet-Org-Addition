@@ -86,7 +86,7 @@ class PushTab : SkeletonTab() {
         }
         this.stateHolder.addChangeListener {
             if (it == WorkStatus.READY) {
-                this.setCurrentProceed("无")
+                this.setCurrentProceed("当前分支", "无")
             }
         }
         this.stateHolder.addChangeListener {
@@ -128,12 +128,12 @@ class PushTab : SkeletonTab() {
         }
         this.stateHolder.changeWorkState(WorkStatus.RUNNING)
         this.stateHolder.cancel = false
+        this.clearMessage()
+        this.logMessage("开始推送${list.size}个分支：${list.joinToString("、")}")
         val totals = list.size
         val task = object : Task<Unit>() {
             override fun call() {
                 updateProgress(0L, totals.toLong())
-                val workingDirectory = File(folderPathField.text)
-                val git = Git.open(workingDirectory)
                 for ((index, version) in list.withIndex()) {
                     if (stateHolder.cancel) {
                         break
@@ -141,6 +141,13 @@ class PushTab : SkeletonTab() {
                     updateMessage(version)
                     logEmptyMessage()
                     logDividingLineLater()
+                    logMessageLater("正在推送分支：$version [${index + 1}/$totals]")
+                    // TODO 替换为实际推送
+                    Thread.sleep(1000L)
+                    if (stateHolder.cancel) {
+                        break
+                    }
+                    logMessageLater("已推送分支：$version")
                     updateProgress(index.toLong() + 1, totals.toLong())
                 }
             }
@@ -149,7 +156,7 @@ class PushTab : SkeletonTab() {
             this.setProgress(newValue.toDouble(), totals)
         }
         task.messageProperty().addListener { _, _, newValue ->
-            this.setCurrentProceed(newValue)
+            this.setCurrentProceed("当前分支", newValue)
         }
         task.addFinishedListener {
             try {
@@ -163,7 +170,10 @@ class PushTab : SkeletonTab() {
                     }
 
                     Worker.State.FAILED -> {
-                        this.logMessage("错误: ${task.exception?.asString()}")
+                        this.logMessage("推送中止！")
+                        val e = task.exception
+                        this.logMessage("错误：${e?.asString()}")
+                        Publisher.LOGGER.error("Cannot push: ", e)
                     }
 
                     else -> {}
