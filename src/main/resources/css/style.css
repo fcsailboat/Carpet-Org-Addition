@@ -47,6 +47,15 @@
     -fx-border-color: transparent;
     -fx-border-width: 0 0 3 0;
     -fx-padding: 2 18;
+    -fx-cursor: hand;
+}
+
+.main-tab-pane > .tab-header-area > .headers-region > .tab:hover {
+    -fx-background-color: #f2f2f2;
+}
+
+.main-tab-pane > .tab-header-area > .headers-region > .tab:hover .tab-label {
+    -fx-text-fill: #3f3f3f;
 }
 
 .main-tab-pane > .tab-header-area > .headers-region > .tab:selected {
@@ -167,6 +176,10 @@
     -fx-padding: 0 1 0 1;
 }
 
+.split-pane > .split-pane-divider:hover {
+    -fx-background-color: #c8d2de;
+}
+
 .status-label {
     -fx-background-color: #f3f3f3;
     -fx-background-radius: 4;
@@ -187,6 +200,10 @@
     -fx-border-width: 1;
     -fx-padding: 6 10;
     -fx-text-fill: #1b1b1b;
+}
+
+.path-field:hover {
+    -fx-border-color: #9fb3c8;
 }
 
 .path-field:focused {
@@ -306,6 +323,10 @@
 }
 
 /* ---------- 复选框 ---------- */
+.check-box {
+    -fx-cursor: hand;
+}
+
 .check-box .box {
     -fx-background-color: #fbfbfb;
     -fx-background-radius: 3;
@@ -313,9 +334,19 @@
     -fx-border-radius: 3;
 }
 
+.check-box:hover .box {
+    -fx-background-color: #eef4fb;
+    -fx-border-color: #005fb8;
+}
+
 .check-box:selected .box {
     -fx-background-color: #005fb8;
     -fx-border-color: #005fb8;
+}
+
+.check-box:selected:hover .box {
+    -fx-background-color: #00539f;
+    -fx-border-color: #00539f;
 }
 
 .check-box:selected .mark {
@@ -344,6 +375,7 @@
     -fx-background-color: transparent;
     -fx-background-radius: 4;
     -fx-padding: 5 10;
+    -fx-cursor: hand;
 }
 
 .menu-item .label {
