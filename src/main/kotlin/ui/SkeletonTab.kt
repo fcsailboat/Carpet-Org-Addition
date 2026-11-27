@@ -12,6 +12,8 @@ import javafx.geometry.Insets
 import javafx.geometry.Pos
 import javafx.scene.Node
 import javafx.scene.control.*
+import javafx.scene.input.Clipboard
+import javafx.scene.input.ClipboardContent
 import javafx.scene.layout.*
 import javafx.scene.paint.Color
 import javafx.scene.paint.CycleMethod
@@ -36,6 +38,11 @@ abstract class SkeletonTab : VBox() {
     protected val fileBrowseButton = Button("浏览...")
     private val splitPane = SplitPane()
     private val proceeding = Label()
+    private val statusDot = Region()
+    private val elapsedLabel = Label()
+    private var elapsedTimer: Timeline? = null
+    private var elapsedStartNanos = 0L
+    private val pathTooltip = Tooltip()
     private val messageArea = TextArea()
 
     init {
@@ -65,7 +72,80 @@ abstract class SkeletonTab : VBox() {
     protected fun addCurrentProceed() {
         this.proceeding.maxWidth = Double.MAX_VALUE
         this.proceeding.styleClass.add("status-label")
-        this.rightBox.children.add(this.proceeding)
+        this.proceeding.textOverrun = OverrunStyle.ELLIPSIS
+        this.statusDot.styleClass.addAll("status-dot", "status-dot-ready")
+        this.statusDot.minWidth = 8.0
+        this.statusDot.minHeight = 8.0
+        this.statusDot.prefWidth = 8.0
+        this.statusDot.prefHeight = 8.0
+        this.statusDot.maxWidth = 8.0
+        this.statusDot.maxHeight = 8.0
+        this.elapsedLabel.styleClass.add("status-elapsed")
+        val bar = HBox(6.0)
+        bar.alignment = Pos.CENTER_LEFT
+        bar.styleClass.add("status-bar")
+        bar.maxWidth = Double.MAX_VALUE
+        bar.children.addAll(this.statusDot, this.proceeding, this.elapsedLabel)
+        HBox.setHgrow(this.proceeding, Priority.ALWAYS)
+        this.rightBox.children.add(bar)
+    }
+
+    private fun setStatusDotState(state: String) {
+        for (name in listOf(
+            "status-dot-ready",
+            "status-dot-running",
+            "status-dot-stopping",
+            "status-dot-completed",
+            "status-dot-failed"
+        )) {
+            this.statusDot.styleClass.remove(name)
+        }
+        this.statusDot.styleClass.add("status-dot-$state")
+    }
+
+    protected fun markStatusRunning() {
+        this.setStatusDotState("running")
+        if (this.elapsedTimer == null) {
+            this.startElapsedTimer()
+        }
+    }
+
+    protected fun markStatusStopping() {
+        this.setStatusDotState("stopping")
+        this.stopElapsedTimer()
+    }
+
+    protected fun markStatusCompleted() {
+        this.setStatusDotState("completed")
+        this.stopElapsedTimer()
+    }
+
+    protected fun markStatusFailed() {
+        this.setStatusDotState("failed")
+        this.stopElapsedTimer()
+    }
+
+    private fun startElapsedTimer() {
+        this.stopElapsedTimer()
+        this.elapsedStartNanos = System.nanoTime()
+        this.elapsedLabel.text = "00:00"
+        this.elapsedTimer = Timeline(
+            KeyFrame(
+                Duration.seconds(1.0),
+                {
+                    val seconds = (System.nanoTime() - this.elapsedStartNanos) / 1_000_000_000L
+                    this.elapsedLabel.text = String.format("%02d:%02d", seconds / 60, seconds % 60)
+                }
+            )
+        ).apply {
+            this.cycleCount = Timeline.INDEFINITE
+            this.play()
+        }
+    }
+
+    private fun stopElapsedTimer() {
+        this.elapsedTimer?.stop()
+        this.elapsedTimer = null
     }
 
     protected fun addFileChooser() {
@@ -81,6 +161,25 @@ abstract class SkeletonTab : VBox() {
             text = AppConfiguration.getDefaultWorkingDirectory().absolutePath
             onFileChooserUpdate()
         }
+        this.pathTooltip.text = this.folderPathField.text
+        this.folderPathField.tooltip = this.pathTooltip
+        this.folderPathField.textProperty().addListener { _, _, newValue ->
+            if (newValue.isNullOrBlank()) {
+                this.folderPathField.tooltip = null
+            } else {
+                this.pathTooltip.text = newValue
+                this.folderPathField.tooltip = this.pathTooltip
+            }
+        }
+        val copyPathItem = MenuItem("复制路径")
+        copyPathItem.setOnAction {
+            if (this.folderPathField.text.isNotBlank()) {
+                val content = ClipboardContent()
+                content.putString(this.folderPathField.text)
+                Clipboard.getSystemClipboard().setContent(content)
+            }
+        }
+        this.folderPathField.contextMenu = ContextMenu(copyPathItem)
         this.fileBrowseButton.setOnAction {
             val chooser = DirectoryChooser().apply {
                 title = "选择目录"
@@ -292,7 +391,18 @@ abstract class SkeletonTab : VBox() {
     protected fun Task<Unit>.addFinishedListener(listener: (Worker.State) -> Unit) {
         this.stateProperty().addListener { _, _, newValue ->
             when (newValue) {
-                Worker.State.SUCCEEDED, Worker.State.CANCELLED, Worker.State.FAILED -> {
+                Worker.State.SUCCEEDED -> {
+                    Platform.runLater { this@SkeletonTab.markStatusCompleted() }
+                    listener(newValue)
+                }
+
+                Worker.State.FAILED -> {
+                    Platform.runLater { this@SkeletonTab.markStatusFailed() }
+                    listener(newValue)
+                }
+
+                Worker.State.CANCELLED -> {
+                    Platform.runLater { this@SkeletonTab.markStatusStopping() }
                     listener(newValue)
                 }
 

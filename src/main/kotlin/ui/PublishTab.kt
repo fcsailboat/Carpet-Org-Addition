@@ -89,6 +89,11 @@ class PublishTab : SkeletonTab() {
         this.stateHolder.addChangeListener {
             publishButton.setDangerStyle(it == WorkStatus.RUNNING || it == WorkStatus.STOPPING)
             when (it) {
+                WorkStatus.RUNNING -> this.markStatusRunning()
+                WorkStatus.STOPPING -> this.markStatusStopping()
+                else -> {}
+            }
+            when (it) {
                 WorkStatus.READY -> {
                     publishButton.text = "发布"
                 }

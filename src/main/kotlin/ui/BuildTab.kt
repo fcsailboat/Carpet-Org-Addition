@@ -105,6 +105,11 @@ class BuildTab : SkeletonTab() {
         this.stateHolder.addChangeListener {
             button.setDangerStyle(it == WorkStatus.RUNNING || it == WorkStatus.STOPPING)
             when (it) {
+                WorkStatus.RUNNING -> this.markStatusRunning()
+                WorkStatus.STOPPING -> this.markStatusStopping()
+                else -> {}
+            }
+            when (it) {
                 WorkStatus.READY -> {
                     button.text = "开始构建"
                 }

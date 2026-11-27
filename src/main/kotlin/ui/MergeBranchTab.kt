@@ -66,6 +66,11 @@ class MergeBranchTab : SkeletonTab() {
         this.stateHolder.addChangeListener {
             button.setDangerStyle(it == WorkStatus.RUNNING || it == WorkStatus.STOPPING)
             when (it) {
+                WorkStatus.RUNNING -> this.markStatusRunning()
+                WorkStatus.STOPPING -> this.markStatusStopping()
+                else -> {}
+            }
+            when (it) {
                 WorkStatus.READY -> button.text = "合并分支"
                 WorkStatus.RUNNING -> button.text = "停止合并"
                 WorkStatus.STOPPING -> button.text = "正在停止"

@@ -188,14 +188,47 @@
     -fx-background-color: #c8d2de;
 }
 
-.status-label {
+.status-bar {
     -fx-background-color: #f3f3f3;
-    -fx-background-radius: 4;
+    -fx-background-radius: 6;
     -fx-border-color: #e0e0e0;
-    -fx-border-radius: 4;
+    -fx-border-radius: 6;
     -fx-padding: 6 10;
+}
+
+.status-label {
     -fx-text-fill: #5c5c5c;
     -fx-font-size: 13px;
+}
+
+.status-dot {
+    -fx-background-radius: 4;
+}
+
+.status-dot-ready {
+    -fx-background-color: #9aa4b0;
+}
+
+.status-dot-running {
+    -fx-background-color: #005fb8;
+}
+
+.status-dot-stopping {
+    -fx-background-color: #d18b00;
+}
+
+.status-dot-completed {
+    -fx-background-color: #2e9b5b;
+}
+
+.status-dot-failed {
+    -fx-background-color: #c42b1c;
+}
+
+.status-elapsed {
+    -fx-text-fill: #7d8794;
+    -fx-font-size: 11px;
+    -fx-padding: 0 0 0 8;
 }
 
 /* ---------- 输入与按钮 ---------- */
