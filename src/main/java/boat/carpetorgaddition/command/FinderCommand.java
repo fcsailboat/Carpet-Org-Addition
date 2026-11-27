@@ -60,6 +60,8 @@ public class FinderCommand extends AbstractServerCommand {
      * 最大查找时间
      */
     public static final long MAX_SEARCH_TIME = 20L * 1000L;
+    /// 默认查找半径
+    public static final int DEFAULT_HORIZONTAL_RADIUS = 128;
     /**
      * 最大查找半径
      */
@@ -88,7 +90,7 @@ public class FinderCommand extends AbstractServerCommand {
                 .then(Commands.literal("block")
                         .requires(PermissionManager.register(FINDER_BLOCK, PermissionLevel.PASS))
                         .then(Commands.argument("blockState", BlockPredicateArgument.blockPredicate())
-                                .executes(context -> blockFinder(context, 64))
+                                .executes(context -> blockFinder(context, DEFAULT_HORIZONTAL_RADIUS))
                                 .then(Commands.argument("radius", IntegerArgument.integer(0, MAX_HORIZONTAL_RADIUS))
                                         .suggests(suggestionDefaultDistance())
                                         .executes(context -> blockFinder(context, IntegerArgument.getInteger(context, "radius"))))
@@ -100,7 +102,7 @@ public class FinderCommand extends AbstractServerCommand {
                 .then(Commands.literal("item")
                         .requires(PermissionManager.register(FINDER_ITEM, PermissionLevel.PASS))
                         .then(Commands.argument("itemStack", ItemPredicateArgument.itemPredicate())
-                                .executes(context -> searchItem(context, 64))
+                                .executes(context -> searchItem(context, DEFAULT_HORIZONTAL_RADIUS))
                                 .then(Commands.argument("radius", IntegerArgument.integer(0, MAX_HORIZONTAL_RADIUS))
                                         .suggests(suggestionDefaultDistance())
                                         .executes(context -> searchItem(context, IntegerArgument.getInteger(context, "radius"))))
@@ -116,13 +118,13 @@ public class FinderCommand extends AbstractServerCommand {
                         .requires(PermissionManager.register("finder.trade", PermissionLevel.PASS))
                         .then(Commands.literal("item")
                                 .then(Commands.argument("itemStack", ItemPredicateArgument.itemPredicate())
-                                        .executes(context -> searchTradeItem(context, 64))
+                                        .executes(context -> searchTradeItem(context, DEFAULT_HORIZONTAL_RADIUS))
                                         .then(Commands.argument("radius", IntegerArgument.integer(0, MAX_HORIZONTAL_RADIUS))
                                                 .suggests(suggestionDefaultDistance())
                                                 .executes(context -> searchTradeItem(context, IntegerArgument.getInteger(context, "radius"))))))
                         .then(Commands.literal("enchanted_book")
                                 .then(Commands.argument("enchantment", ResourceArgument.resource(Registries.ENCHANTMENT))
-                                        .executes(context -> searchEnchantedBookTrade(context, 64))
+                                        .executes(context -> searchEnchantedBookTrade(context, DEFAULT_HORIZONTAL_RADIUS))
                                         .then(Commands.argument("radius", IntegerArgument.integer(0, MAX_HORIZONTAL_RADIUS))
                                                 .suggests(suggestionDefaultDistance())
                                                 .executes(context -> searchEnchantedBookTrade(context, IntegerArgument.getInteger(context, "radius")))))))
@@ -294,7 +296,7 @@ public class FinderCommand extends AbstractServerCommand {
         Holder<Enchantment> enchantment = ResourceArgument.getEnchantment(context, "enchantment");
         CommandSourceStack source = context.getSource();
         MinecraftServer server = source.getServer();
-        EnchantedBookPredicate predicate = new EnchantedBookPredicate(server, enchantment);
+        EnchantedBookPredicate predicate = EnchantedBookPredicate.of(server, enchantment);
         // 获取玩家所在的位置
         BlockPos sourcePos = player.blockPosition();
         Level world = ServerUtils.getWorld(player);

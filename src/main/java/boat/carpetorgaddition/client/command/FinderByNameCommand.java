@@ -17,7 +17,9 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.core.Holder;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.block.Block;
 
 import java.util.List;
@@ -29,11 +31,10 @@ public class FinderByNameCommand extends AbstractClientCommand {
 
     @Override
     public void register(String name) {
-        // TODO 添加附魔书交易查找支持
         this.dispatcher.register(ClientCommands.literal(name)
                 .then(ClientCommands.literal("item")
                         .then(ClientCommands.argument("item", new ClientItemArgumentType(true))
-                                .executes(context -> searchItem(context, 64))
+                                .executes(context -> searchItem(context, FinderCommand.DEFAULT_HORIZONTAL_RADIUS))
                                 .then(ClientCommands.argument("radius", IntegerArgument.integer(0, FinderCommand.MAX_HORIZONTAL_RADIUS))
                                         .suggests(suggestionDefaultDistance())
                                         .executes(context -> searchItem(context, IntegerArgument.getInteger(context, "radius"))))
@@ -42,17 +43,23 @@ public class FinderByNameCommand extends AbstractClientCommand {
                                                 .executes(this::searchItem)))))
                 .then(ClientCommands.literal("block")
                         .then(ClientCommands.argument("block", new ClientBlockArgumentType(true))
-                                .executes(context -> searchBlock(context, 64))
+                                .executes(context -> searchBlock(context, FinderCommand.DEFAULT_HORIZONTAL_RADIUS))
                                 .then(ClientCommands.argument("radius", IntegerArgument.integer(0, FinderCommand.MAX_HORIZONTAL_RADIUS))
                                         .suggests(suggestionDefaultDistance())
                                         .executes(context -> searchBlock(context, IntegerArgument.getInteger(context, "radius"))))))
                 .then(ClientCommands.literal("trade")
                         .then(ClientCommands.literal("item")
                                 .then(ClientCommands.argument("item", new ClientItemArgumentType(true))
-                                        .executes(context -> searchTradeItem(context, 64))
-                                        .then(ClientCommands.argument("range", IntegerArgument.integer(0, FinderCommand.MAX_HORIZONTAL_RADIUS))
+                                        .executes(context -> searchTradeItem(context, FinderCommand.DEFAULT_HORIZONTAL_RADIUS))
+                                        .then(ClientCommands.argument("radius", IntegerArgument.integer(0, FinderCommand.MAX_HORIZONTAL_RADIUS))
                                                 .suggests(suggestionDefaultDistance())
-                                                .executes(context -> searchTradeItem(context, IntegerArgument.getInteger(context, "range"))))))));
+                                                .executes(context -> searchTradeItem(context, IntegerArgument.getInteger(context, "radius"))))))
+                        .then(ClientCommands.literal("enchantment")
+                                .then(ClientCommands.argument("enchantment", new ClientObjectArgumentType.ClientEnchantmentArgumentType(true))
+                                        .executes(context -> searchTradeEnchantedBook(context, FinderCommand.DEFAULT_HORIZONTAL_RADIUS))
+                                        .then(ClientCommands.argument("radius", IntegerArgumentType.integer(0, FinderCommand.MAX_HORIZONTAL_RADIUS))
+                                                .suggests(suggestionDefaultDistance())
+                                                .executes(context -> searchTradeEnchantedBook(context, IntegerArgumentType.getInteger(context, "radius"))))))));
     }
 
     private SuggestionProvider<FabricClientCommandSource> suggestionDefaultDistance() {
@@ -92,14 +99,29 @@ public class FinderByNameCommand extends AbstractClientCommand {
         return list.size();
     }
 
-    private int searchTradeItem(CommandContext<FabricClientCommandSource> context, int range) {
+    private int searchTradeItem(CommandContext<FabricClientCommandSource> context, int radius) {
         List<Item> list = getItemList(context);
         String name = CommandUtils.getArgumentLiteral(context, "item").orElseThrow();
-        ObjectSearchTaskCodecs.TradeItemSearchContext searchContext = new ObjectSearchTaskCodecs.TradeItemSearchContext(range, list);
+        ObjectSearchTaskCodecs.TradeItemSearchContext searchContext = new ObjectSearchTaskCodecs.TradeItemSearchContext(radius, list);
         JsonObject json = ObjectSearchTaskCodecs.TRADE_ITEM_SEARCH_CODEC.encode(searchContext);
         ObjectSearchTaskC2SPacket packet = new ObjectSearchTaskC2SPacket(ObjectSearchTaskC2SPacket.Type.TRADE_ITEM, name, json);
         ClientPlayNetworking.send(packet);
         return list.size();
+    }
+
+    @SuppressWarnings("unchecked")
+    private int searchTradeEnchantedBook(CommandContext<FabricClientCommandSource> context, int range) {
+        List<Holder<Enchantment>> enchantments = ClientObjectArgumentType.getType(context, "enchantment")
+                .stream()
+                .filter(t -> t instanceof Holder<?> holder && holder.value() instanceof Enchantment)
+                .map(t -> (Holder<Enchantment>) t)
+                .toList();
+        String name = CommandUtils.getArgumentLiteral(context, "enchantment").orElseThrow();
+        ObjectSearchTaskCodecs.TradeEnchantedBookSearchContext searchContext = new ObjectSearchTaskCodecs.TradeEnchantedBookSearchContext(range, enchantments);
+        JsonObject json = ObjectSearchTaskCodecs.TRADE_ENCHANTED_BOOK_SEARCH_CODEC.encode(searchContext);
+        ObjectSearchTaskC2SPacket packet = new ObjectSearchTaskC2SPacket(ObjectSearchTaskC2SPacket.Type.TRADE_ENCHANTED_BOOK, name, json);
+        ClientPlayNetworking.send(packet);
+        return enchantments.size();
     }
 
     private List<Item> getItemList(CommandContext<FabricClientCommandSource> context) {
