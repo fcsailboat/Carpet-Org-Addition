@@ -376,8 +376,15 @@ class LogPanel : VBox(6.0) {
             }
             this.messageLabel.styleClass.add("log-message")
             this.messageLabel.isWrapText = true
+            val fixedWidth = 58.0 + 16.0 + 6.0 * 3 + 12.0
+            val scopeWidth = Bindings.`when`(this.scopeLabel.visibleProperty())
+                .then(this.scopeLabel.widthProperty())
+                .otherwise(0.0)
             this.messageLabel.prefWidthProperty().bind(
-                Bindings.max(120.0, this@LogPanel.listView.widthProperty().subtract(170.0))
+                Bindings.max(
+                    120.0,
+                    this@LogPanel.listView.widthProperty().subtract(fixedWidth).subtract(scopeWidth)
+                )
             )
             this.messageLabel.maxWidth = Double.MAX_VALUE
             this.box.alignment = Pos.TOP_LEFT
