@@ -137,7 +137,7 @@ class BuildTab : SkeletonTab() {
     private fun startBuildTask() {
         val list = this.listView.toList().stream().filter { it.isChecked() }.toList().reversed()
         if (list.isEmpty()) {
-            this.logMessage("未选择任何版本！")
+            this.logWarning("未选择任何版本！")
             return
         }
         if (this.handleStaging()) {
@@ -161,7 +161,7 @@ class BuildTab : SkeletonTab() {
                             workingDirectory,
                             version,
                             skipTests.isSelected
-                        ) { logMessageLater(it) }
+                        ) { logMessageLater(it, scope = version) }
                         builder.run()
                         updateProgress(index.toLong() + 1, totals.toLong())
                     }
@@ -178,14 +178,14 @@ class BuildTab : SkeletonTab() {
                     when (it) {
                         Worker.State.SUCCEEDED -> {
                             if (this.stateHolder.cancel) {
-                                this.logMessage("构建已停止！")
+                                this.logWarning("构建已停止！")
                             } else {
-                                this.logMessage("构建完成！")
+                                this.logSuccess("构建完成！")
                             }
                         }
 
                         Worker.State.FAILED -> {
-                            this.logMessage("错误: ${task.exception?.asString()}")
+                            this.logError("错误: ${task.exception?.asString()}")
                         }
 
                         else -> {}
@@ -232,12 +232,12 @@ class BuildTab : SkeletonTab() {
 
             ARCHIVE_BUTTON -> {
                 files.forEach { archiveStagingFile(it) }
-                this.logMessage("已归档暂存区文件。")
+                this.logSuccess("已归档暂存区文件。")
                 true
             }
 
             else -> {
-                this.logMessage("取消操作！")
+                this.logWarning("取消操作！")
                 false
             }
         }

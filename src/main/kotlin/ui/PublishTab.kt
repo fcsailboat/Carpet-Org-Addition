@@ -65,7 +65,7 @@ class PublishTab : SkeletonTab() {
                     !file.isFile
                 }
                 if (this.listView.isEmpty()) {
-                    this.logMessage("未选择任何文件！")
+                    this.logWarning("未选择任何文件！")
                     return@addChangeValidator false
                 }
             }
@@ -76,7 +76,7 @@ class PublishTab : SkeletonTab() {
                 if (this.verify()) {
                     return@addChangeValidator true
                 } else {
-                    this.logMessage("取消发布！")
+                    this.logWarning("取消发布！")
                     return@addChangeValidator false
                 }
             }
@@ -243,9 +243,12 @@ class PublishTab : SkeletonTab() {
                     }
                     updateMessage(metadata.mcVersion.toString())
                     logDividingLineLater()
-                    logMessageLater("开始发布${metadata.version}版本，游戏版本：${metadata.gameVersions}")
+                    logMessageLater(
+                        "开始发布${metadata.version}版本，游戏版本：${metadata.gameVersions}",
+                        scope = metadata.mcVersion.toString()
+                    )
                     val uploader = JarUploader(metadata) {
-                        logMessageLater(it)
+                        logMessageLater(it, scope = metadata.mcVersion.toString())
                     }
                     uploader.upload(true)
                     logDividingLineLater()
@@ -264,16 +267,16 @@ class PublishTab : SkeletonTab() {
                 when (it) {
                     Worker.State.SUCCEEDED -> {
                         if (this.stateHolder.cancel) {
-                            this.logMessage("发布已停止！")
+                            this.logWarning("发布已停止！")
                         } else {
-                            this.logMessage("发布完成！")
+                            this.logSuccess("发布完成！")
                         }
                     }
 
                     Worker.State.FAILED -> {
-                        this.logMessage("发布中止！")
+                        this.logError("发布中止！")
                         val e = task.exception
-                        this.logMessage("错误: ${e?.asString()}")
+                        this.logError("错误: ${e?.asString()}")
                     }
 
                     else -> {}

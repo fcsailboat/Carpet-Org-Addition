@@ -54,10 +54,14 @@ class PushTab : SkeletonTab() {
                         count > 0 -> "$item（${count}个传出提交）"
                         else -> item
                     }
-                    val outgoing = if (count == null) "无上游分支" else "$count 个"
-                    tooltip = Tooltip(
-                        "传出提交：$outgoing"
-                    )
+                    tooltip = (when (count) {
+                        null -> {
+                            Tooltip("无上游分支")
+                        }
+
+                        0 -> Tooltip("无传出提交")
+                        else -> Tooltip("传出提交：${count}个")
+                    })
                 }
             }.apply {
                 this.isDisable = stateHolder.workState != WorkStatus.READY
@@ -132,7 +136,7 @@ class PushTab : SkeletonTab() {
     private fun startPushTask() {
         val list = this.listView.toList().stream().filter { it.isChecked() }.toList().reversed()
         if (list.isEmpty()) {
-            this.logMessage("未选择任何分支！")
+            this.logWarning("未选择任何分支！")
             return
         }
         this.stateHolder.changeWorkState(WorkStatus.RUNNING)
@@ -150,13 +154,13 @@ class PushTab : SkeletonTab() {
                     updateMessage(version)
                     logEmptyMessage()
                     logDividingLineLater()
-                    logMessageLater("正在推送分支：$version [${index + 1}/$totals]")
+                    logMessageLater("正在推送分支：$version [${index + 1}/$totals]", scope = version)
                     // TODO 替换为实际推送
                     Thread.sleep(3000L)
                     if (stateHolder.cancel) {
                         break
                     }
-                    logMessageLater("已推送分支：$version")
+                    logMessageLater("已推送分支：$version", LogLevel.SUCCESS, version)
                     updateProgress(index.toLong() + 1, totals.toLong())
                 }
             }
@@ -172,16 +176,16 @@ class PushTab : SkeletonTab() {
                 when (it) {
                     Worker.State.SUCCEEDED -> {
                         if (this.stateHolder.cancel) {
-                            this.logMessage("推送已停止！")
+                            this.logWarning("推送已停止！")
                         } else {
-                            this.logMessage("推送完成！")
+                            this.logSuccess("推送完成！")
                         }
                     }
 
                     Worker.State.FAILED -> {
-                        this.logMessage("推送中止！")
+                        this.logError("推送中止！")
                         val e = task.exception
-                        this.logMessage("错误：${e?.asString()}")
+                        this.logError("错误：${e?.asString()}")
                         Publisher.LOGGER.error("Cannot push: ", e)
                     }
 
@@ -196,7 +200,6 @@ class PushTab : SkeletonTab() {
 
     override fun onFileChooserUpdate() {
         val versions = listVersion(of(folderPathField.text))
-        this.clearMessage()
         this.checkStates.clear()
         this.outgoingCommitCounts.clear()
         var repositoryOpened = false
@@ -209,7 +212,7 @@ class PushTab : SkeletonTab() {
             repositoryOpened = true
         } catch (e: IOException) {
             Publisher.LOGGER.error("无法打开Git仓库：${this.folderPathField.text}", e)
-            this.logMessage("无法打开Git仓库：${this.folderPathField.text}")
+            this.logError("无法打开Git仓库：${this.folderPathField.text}")
         }
         for (version in versions) {
             val count = this.outgoingCommitCounts[version] ?: continue

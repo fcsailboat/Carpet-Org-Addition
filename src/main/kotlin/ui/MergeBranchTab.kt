@@ -78,7 +78,7 @@ class MergeBranchTab : SkeletonTab() {
         }
         this.stateHolder.addChangeValidator {
             if (it == WorkStatus.RUNNING && this.listView.toList().count { branch -> branch.isChecked() } < 2) {
-                this.logMessage("至少需要选择两个版本！")
+                this.logWarning("至少需要选择两个版本！")
                 return@addChangeValidator false
             }
             return@addChangeValidator true
@@ -131,15 +131,15 @@ class MergeBranchTab : SkeletonTab() {
                     updateMessage("${current.name} <- ${prev.name}")
                     logEmptyMessage()
                     logDividingLineLater()
-                    logMessageLater("正在将${prev.name}合并到${current.name}")
+                    logMessageLater("正在将${prev.name}合并到${current.name}", scope = current.name)
                     val skipped = current.acceptMerge(prev) {
-                        logMessageLater(it)
+                        logMessageLater(it, scope = current.name)
                     }
                     if (runClient.isSelected) {
                         if (skipped) {
-                            logMessageLater("已跳过启动客户端")
+                            logMessageLater("已跳过启动客户端", scope = current.name)
                         } else {
-                            logMessageLater("正在启动客户端")
+                            logMessageLater("正在启动客户端", scope = current.name)
                             val command = listOf("gradlew", "runClient")
                             val directory = File(folderPathField.text)
                             val javaVersion = AppConfiguration.getJavaDependVersion(current.name)
@@ -149,7 +149,7 @@ class MergeBranchTab : SkeletonTab() {
                             if (exitCode != 0) {
                                 throw IllegalStateException("客户端异常终止，退出码：$exitCode")
                             }
-                            logMessageLater("完成")
+                            logMessageLater("完成", scope = current.name)
                         }
                     }
                     updateProgress(index.toLong(), totals.toLong() - 1)
@@ -167,16 +167,16 @@ class MergeBranchTab : SkeletonTab() {
                 when (it) {
                     Worker.State.SUCCEEDED -> {
                         if (this.stateHolder.cancel) {
-                            this.logMessage("合并已被取消！")
+                            this.logWarning("合并已被取消！")
                         } else {
-                            this.logMessage("合并完成！")
+                            this.logSuccess("合并完成！")
                         }
                     }
 
                     Worker.State.FAILED -> {
                         val e = task.exception
-                        this.logMessage("错误: ${e?.asString()}")
-                        this.logMessage("合并异常终止！")
+                        this.logError("错误: ${e?.asString()}")
+                        this.logWarning("合并异常终止！")
                         Publisher.LOGGER.error("Cannot merge: ", e)
                     }
 

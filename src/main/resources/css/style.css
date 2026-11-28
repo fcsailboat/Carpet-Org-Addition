@@ -366,17 +366,162 @@
     -fx-font-size: 15px;
 }
 
-.message-area {
-    -fx-font-size: 15px;
-    -fx-text-fill: #2b2b2b;
+.log-panel {
+    -fx-padding: 2;
+}
+
+.log-toolbar {
+    -fx-padding: 0 0 2 0;
+}
+
+.log-search {
+    -fx-font-size: 12px;
+    -fx-padding: 4 8;
+    -fx-background-color: #fbfbfb;
+    -fx-background-radius: 5;
+    -fx-border-color: #d6d6d6;
+    -fx-border-radius: 5;
+    -fx-border-width: 1;
+}
+
+.log-search:focused {
+    -fx-border-color: #005fb8;
+}
+
+.log-button, .log-toggle {
+    -fx-font-size: 12px;
+    -fx-padding: 3 9;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+}
+
+.log-toggle {
+    -fx-background-color: #fbfbfb;
+    -fx-border-color: #d6d6d6;
+    -fx-border-width: 1;
+    -fx-text-fill: #1b1b1b;
+    -fx-cursor: hand;
+}
+
+.log-toggle:hover {
+    -fx-background-color: #f0f0f0;
+}
+
+.log-toggle:selected {
+    -fx-background-color: #e5f1fb;
+    -fx-border-color: #005fb8;
+    -fx-text-fill: #005fb8;
+}
+
+.log-toggle:disabled {
+    -fx-opacity: 0.45;
+    -fx-cursor: default;
+}
+
+.error-banner {
+    -fx-background-color: #fdecec;
+    -fx-background-radius: 6;
+    -fx-border-color: #f1b8b8;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-padding: 6 8;
+}
+
+.error-icon {
+    -fx-text-fill: #c42b1c;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.error-text {
+    -fx-text-fill: #a4262c;
+    -fx-font-size: 12px;
+}
+
+.error-button, .error-close {
+    -fx-font-size: 11px;
+    -fx-padding: 2 7;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+}
+
+.error-close {
+    -fx-font-size: 14px;
+    -fx-padding: 0 7;
+}
+
+.log-list {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-padding: 0;
+    -fx-border-width: 0;
 }
 
-.message-area .content {
-    -fx-background-color: #f4f4f4;
+.log-list .list-cell {
+    -fx-background-color: transparent;
+    -fx-padding: 3 6;
+}
+
+.log-list .list-cell:filled:hover {
+    -fx-background-color: #f0f0f0;
     -fx-background-radius: 4;
+}
+
+.log-list .list-cell:filled:selected {
+    -fx-background-color: #e5f1fb;
+    -fx-background-radius: 4;
+}
+
+.log-time {
+    -fx-font-family: "Consolas";
+    -fx-font-size: 11px;
+    -fx-text-fill: #8a95a3;
+}
+
+.log-level {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.log-level-info {
+    -fx-text-fill: #6b7280;
+}
+
+.log-level-success {
+    -fx-text-fill: #2e9b5b;
+}
+
+.log-level-warning {
+    -fx-text-fill: #d18b00;
+}
+
+.log-level-error {
+    -fx-text-fill: #c42b1c;
+}
+
+.log-scope {
+    -fx-font-size: 11px;
+    -fx-text-fill: #005fb8;
+    -fx-background-color: #e5f1fb;
+    -fx-background-radius: 3;
+    -fx-padding: 0 4;
+    -fx-cursor: hand;
+}
+
+.log-message {
+    -fx-font-size: 13px;
+    -fx-text-fill: #2b2b2b;
+}
+
+.log-divider {
+    -fx-background-color: #e0e0e0;
+    -fx-background-radius: 1;
+}
+
+.log-placeholder {
+    -fx-text-fill: #8a95a3;
+    -fx-font-size: 13px;
+    -fx-padding: 24;
 }
 
 /* ---------- 复选框 ---------- */

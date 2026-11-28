@@ -23,6 +23,7 @@ import javafx.scene.shape.Rectangle
 import javafx.stage.DirectoryChooser
 import javafx.util.Duration
 import java.text.DecimalFormat
+import java.time.LocalTime
 import kotlin.math.abs
 
 abstract class SkeletonTab : VBox() {
@@ -43,7 +44,7 @@ abstract class SkeletonTab : VBox() {
     private var elapsedTimer: Timeline? = null
     private var elapsedStartNanos = 0L
     private val pathTooltip = Tooltip()
-    private val messageArea = TextArea()
+    private val logPanel = LogPanel()
 
     init {
         this.leftBox.padding = Insets(12.0, 10.0, 12.0, 12.0)
@@ -58,10 +59,8 @@ abstract class SkeletonTab : VBox() {
     }
 
     private fun addMessagePanel() {
-        val pane = TitledPane("详细信息", this.messageArea)
+        val pane = TitledPane("详细信息", this.logPanel)
         pane.styleClass.add("message-panel")
-        this.messageArea.isEditable = false
-        this.messageArea.styleClass.add("message-area")
         pane.isCollapsible = false
         pane.isAnimated = false
         pane.maxHeight = Double.MAX_VALUE
@@ -320,30 +319,51 @@ abstract class SkeletonTab : VBox() {
     protected open fun onFileChooserUpdate() {
     }
 
-    protected fun logMessage(message: String) {
+    protected fun logMessage(
+        message: String,
+        level: LogLevel = LogLevel.INFO,
+        scope: String? = null
+    ) {
+        val entry = LogEntry(LocalTime.now(), level, scope, message)
         if (Platform.isFxApplicationThread()) {
-            this.messageArea.appendText("${message}\n")
-            this.messageArea.end()
+            this.logPanel.append(entry)
         } else {
             Platform.runLater {
-                logMessage(message)
+                this.logPanel.append(entry)
             }
         }
     }
 
-    protected fun logMessageLater(message: String) {
+    protected fun logMessageLater(
+        message: String,
+        level: LogLevel = LogLevel.INFO,
+        scope: String? = null
+    ) {
+        val entry = LogEntry(LocalTime.now(), level, scope, message)
         Platform.runLater {
-            logMessage(message)
+            this.logPanel.append(entry)
         }
     }
 
+    protected fun logSuccess(message: String, scope: String? = null) {
+        this.logMessage(message, LogLevel.SUCCESS, scope)
+    }
+
+    protected fun logWarning(message: String, scope: String? = null) {
+        this.logMessage(message, LogLevel.WARNING, scope)
+    }
+
+    protected fun logError(message: String, scope: String? = null) {
+        this.logMessage(message, LogLevel.ERROR, scope)
+    }
+
     protected fun logDividingLineLater() {
-        this.logMessageLater("-".repeat(70))
+        this.logMessageLater("", LogLevel.DIVIDER)
     }
 
     protected fun clearMessage() {
         if (Platform.isFxApplicationThread()) {
-            this.messageArea.clear()
+            this.logPanel.clear()
         } else {
             Platform.runLater {
                 clearMessage()
@@ -352,7 +372,7 @@ abstract class SkeletonTab : VBox() {
     }
 
     protected fun logEmptyMessage() {
-        this.logMessage("")
+        this.logMessage("", LogLevel.SPACER)
     }
 
     protected fun setProgress(progress: Double, max: Int) {
