@@ -108,7 +108,9 @@ class JarBuilder {
         val javaVersion = AppConfiguration.getJavaDependVersion(this.branch)
         this.logger("Java版本：$javaVersion")
         val javaPath = AppConfiguration.getJavaPath(javaVersion)
-        val process = startChildProcess(command, this.workingDirectory, javaPath)
+        val process = startChildProcess(command, this.workingDirectory, javaPath) { line ->
+            this.logger(line)
+        }
         Publisher.LOGGER.info("JAVA_HOME=${javaPath.absolutePathString()}")
         Publisher.LOGGER.info("Working directory: ${this.workingDirectory}")
         // 要求在10分钟内完成，下载依赖可能需要相当长的时间

@@ -16,20 +16,18 @@ import org.eclipse.jgit.api.Git
 import publish.Branch
 import publish.MinecraftVersion
 import util.startChildProcess
-import java.io.File
 import java.io.IOException
 import kotlin.jvm.optionals.getOrNull
 
 class MergeBranchTab : SkeletonTab() {
     private val listView = WritableUniqueListView<Branch>()
     private val checkStates = HashMap<Branch, BooleanProperty>()
-    private val branches = HashMap<String, Branch>()
+    private var git: Git? = null
     private val stateHolder = WorkStateHolder(WorkStatus.READY)
     private val runClient = CheckBox("运行客户端")
 
     init {
         this.addCurrentProceed()
-        this.addFileChooser()
         this.addBranchList()
         this.addMergeButton()
         this.addRunClientCheckBox()
@@ -37,6 +35,7 @@ class MergeBranchTab : SkeletonTab() {
         this.stateHolder.addChangeListener {
             this.setProgressAnimationActive(it == WorkStatus.RUNNING)
         }
+        this.onFileChooserUpdate()
     }
 
     private fun addRunClientCheckBox() {
@@ -93,7 +92,6 @@ class MergeBranchTab : SkeletonTab() {
             this.stateHolder.cancel = it == WorkStatus.STOPPING
         }
         this.stateHolder.addChangeListener {
-            this.fileBrowseButton.isDisable = it != WorkStatus.READY
             this.runClient.isDisable = it != WorkStatus.READY
         }
         this.stateHolder.addChangeListener {
@@ -141,10 +139,12 @@ class MergeBranchTab : SkeletonTab() {
                         } else {
                             logMessageLater("正在启动客户端", scope = current.name)
                             val command = listOf("gradlew", "runClient")
-                            val directory = File(folderPathField.text)
+                            val directory = AppConfiguration.getDefaultWorkingDirectory()
                             val javaVersion = AppConfiguration.getJavaDependVersion(current.name)
                             val javaPath = AppConfiguration.getJavaPath(javaVersion)
-                            val process = startChildProcess(command, directory, javaPath)
+                            val process = startChildProcess(command, directory, javaPath) { line ->
+                                logMessageLater(line, scope = current.name)
+                            }
                             val exitCode = process.waitFor()
                             if (exitCode != 0) {
                                 throw IllegalStateException("客户端异常终止，退出码：$exitCode")
@@ -234,7 +234,7 @@ class MergeBranchTab : SkeletonTab() {
             button.isDisable = disable
         }
         button.maxWidth = Double.MAX_VALUE
-        this.listView.setPlaceholder("未找到可合并的版本分支")
+        this.listView.setPlaceholder("未找到可合并的版本分支，请检查设置中的工作目录")
         this.addListPanel("选择分支", this.listView, button)
     }
 
@@ -251,21 +251,28 @@ class MergeBranchTab : SkeletonTab() {
         return 0
     }
 
+    fun isWorking(): Boolean {
+        return this.stateHolder.workState != WorkStatus.READY
+    }
+
     private fun Branch.isChecked(): Boolean {
         return checkStates[this]?.get() ?: false
     }
 
     override fun onFileChooserUpdate() {
-        this.branches.clear()
+        val workingDirectory = AppConfiguration.getDefaultWorkingDirectory()
+        this.listView.clear()
+        this.checkStates.clear()
+        this.git?.close()
+        this.git = null
         try {
-            val git = Git.open(File(this.folderPathField.text))
-            this.listView.addAll(Branch.listLocalBranch(git))
-            for (branch in this.listView) {
-                this.branches[branch.name] = branch
-            }
+            val repository = Git.open(workingDirectory)
+            this.git = repository
+            this.listView.addAll(Branch.listLocalBranch(repository))
         } catch (e: IOException) {
             this.listView.clear()
-            Publisher.LOGGER.error("无法打开Git仓库：${this.folderPathField.text}", e)
+            Publisher.LOGGER.error("无法打开Git仓库：${workingDirectory.absolutePath}", e)
+            this.logError("无法打开Git仓库：${workingDirectory.absolutePath}")
         }
         for (branch in this.listView) {
             if (branch.name in AppConfiguration.getDefaultSelectionVersions()) {
@@ -278,6 +285,11 @@ class MergeBranchTab : SkeletonTab() {
         this.listView.sort { o1, o2 ->
             comparator(o1, o2)
         }
+    }
+
+    fun close() {
+        this.git?.close()
+        this.git = null
     }
 
     private enum class WorkStatus {

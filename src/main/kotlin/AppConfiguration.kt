@@ -17,7 +17,7 @@ class AppConfiguration {
         private lateinit var configJson: JsonObject
 
         fun getToken(): String {
-            return readConfig().get("token").asString
+            return readConfig().get("token")?.asString ?: ""
         }
 
         fun getDefaultSelectionVersions(): List<String> {
@@ -25,8 +25,49 @@ class AppConfiguration {
             return array.asList().stream().map { it.asString }.toList()
         }
 
+        fun saveSettings(
+            workingDirectory: File,
+            selectionVersions: List<String>,
+            javaPaths: Map<String, Path>,
+            javaDepends: Map<String, Int>
+        ) {
+            val file = this.getConfigFile()
+            val json = if (file.isFile) {
+                try {
+                    GSON.fromJson(
+                        Files.readString(file.toPath(), StandardCharsets.UTF_8),
+                        JsonObject::class.java
+                    )
+                } catch (e: Exception) {
+                    Publisher.LOGGER.warn("Failed to read config before saving: ", e)
+                    this.readConfig()
+                }
+            } else {
+                this.readConfig()
+            }
+            json.addProperty("working_directory", workingDirectory.absoluteFile.normalize().absolutePath)
+            val array = JsonArray()
+            selectionVersions.forEach { array.add(it) }
+            json.add("selection_versions", array)
+            val paths = JsonObject()
+            javaPaths.forEach { (key, path) ->
+                paths.addProperty(key, path.toAbsolutePath().normalize().absolutePathString())
+            }
+            json.add("java_paths", paths)
+            val depends = JsonObject()
+            javaDepends.forEach { (expression, version) -> depends.addProperty(expression, version) }
+            json.add("java_depends", depends)
+            file.parentFile.mkdirs()
+            Files.writeString(file.toPath(), GSON.toJson(json), StandardCharsets.UTF_8)
+            this.configJson = json
+        }
+
         private fun getConfigDirectory(): File {
             return File("./publisher", "config")
+        }
+
+        fun getConfigFile(): File {
+            return File(this.getConfigDirectory(), "config.json")
         }
 
         fun getRoot(): File {
@@ -64,6 +105,23 @@ class AppConfiguration {
                 ?: throw IllegalArgumentException("Missing or invalid 'java_paths' for version $version")
         }
 
+        fun getJavaPaths(): Map<String, Path> {
+            return this.readConfig().get("java_paths")
+                ?.asJsonObject
+                ?.entrySet()
+                ?.associate { (key, value) -> key to Path.of(value.asString) }
+                ?: mapOf()
+        }
+
+        fun getJavaDepends(): LinkedHashMap<String, Int> {
+            val map = LinkedHashMap<String, Int>()
+            this.readConfig().get("java_depends")
+                ?.asJsonObject
+                ?.entrySet()
+                ?.forEach { (key, value) -> map[key] = value.asInt }
+            return map
+        }
+
         fun getJavaDependVersion(minecraftVersion: String): Int {
             val entries = this.readConfig().get("java_depends")?.asJsonObject?.entrySet() ?: setOf()
             for ((key, value) in entries) {
@@ -76,22 +134,8 @@ class AppConfiguration {
         }
 
         private fun parseJavaDependVersion(expression: String): (String) -> Boolean {
-            if (MinecraftVersion(expression).isValid()) {
-                return { it == expression }
-            }
-            val split = expression.split("-").filter { it.isNotEmpty() }
-            if (split.size == 1 && expression.endsWith("+")) {
-                return { MinecraftVersion(it) >= MinecraftVersion(split[0].removeSuffix("+")) }
-            }
-            if (split.size == 1 && expression.endsWith("-")) {
-                return { MinecraftVersion(it) <= MinecraftVersion(split[0]) }
-            }
-            if (split.size == 2) {
-                return {
-                    MinecraftVersion(it) >= MinecraftVersion(split[0]) && MinecraftVersion(it) <= MinecraftVersion(split[1])
-                }
-            }
-            throw IllegalArgumentException("Unable to parse Java dependency versions: $expression")
+            val rule = JavaDependRule.parse(expression)
+            return { version -> rule.contains(MinecraftVersion(version)) }
         }
 
         fun getFreshCachedVersionSupport(): List<String>? {
@@ -108,6 +152,23 @@ class AppConfiguration {
                 if (System.currentTimeMillis() - timestamp >= 3600L * 1000) {
                     return null
                 }
+                json.getAsJsonArray("versions")?.map { it.asString }
+            } catch (e: Exception) {
+                Publisher.LOGGER.warn("Failed to read game version cache: ", e)
+                null
+            }
+        }
+
+        fun getCachedVersionSupport(): List<String>? {
+            val file = File(this.getConfigDirectory(), "cache.json")
+            if (!file.isFile) {
+                return null
+            }
+            return try {
+                val json = GSON.fromJson(
+                    Files.readString(file.toPath(), StandardCharsets.UTF_8),
+                    JsonObject::class.java
+                )
                 json.getAsJsonArray("versions")?.map { it.asString }
             } catch (e: Exception) {
                 Publisher.LOGGER.warn("Failed to read game version cache: ", e)

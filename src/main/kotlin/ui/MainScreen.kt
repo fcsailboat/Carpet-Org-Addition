@@ -1,22 +1,30 @@
 package ui
 
+import AppConfiguration
 import Publisher
 import javafx.application.Application
+import javafx.geometry.Insets
+import javafx.geometry.Pos
 import javafx.scene.Scene
-import javafx.scene.control.Tab
-import javafx.scene.control.TabPane
+import javafx.scene.control.*
 import javafx.scene.image.Image
 import javafx.scene.layout.Priority
+import javafx.scene.layout.StackPane
 import javafx.scene.layout.VBox
 import javafx.scene.layout.VBox.setVgrow
 import javafx.scene.text.Font
 import javafx.stage.Stage
 
 class MainScreen : Application() {
+    private var buildTab: BuildTab? = null
+    private var mergeTab: MergeBranchTab? = null
+    private var pushTab: PushTab? = null
+    private var publishTab: PublishTab? = null
+
     override fun start(stage: Stage) {
         val root = VBox()
         this.applyFontProfile(root)
-        this.addTabPane(root)
+        this.addTabPane(root, stage)
         val scene = Scene(root, 1040.0, 720.0)
         stage.title = "Publisher"
         stage.scene = scene
@@ -24,6 +32,41 @@ class MainScreen : Application() {
         this.loadIcons(stage)
         stage.show()
         stage.centerOnScreen()
+    }
+
+    override fun stop() {
+        this.mergeTab?.close()
+    }
+
+    private fun openSettings(stage: Stage) {
+        if (this.hasRunningTask()) {
+            val alert = Alert(Alert.AlertType.INFORMATION)
+            alert.title = "暂不能修改设置"
+            alert.headerText = "有任务正在运行"
+            alert.contentText = "请先停止当前构建、合并或发布任务，再修改设置。"
+            alert.initOwner(stage)
+            alert.showAndWait()
+            return
+        }
+        val workingDirectory = AppConfiguration.getDefaultWorkingDirectory()
+        val selectionVersions = AppConfiguration.getDefaultSelectionVersions()
+        if (!SettingsDialog(stage).showAndWait()) {
+            return
+        }
+        val directoryChanged = workingDirectory != AppConfiguration.getDefaultWorkingDirectory()
+        val selectionChanged = selectionVersions != AppConfiguration.getDefaultSelectionVersions()
+        if (directoryChanged || selectionChanged) {
+            this.buildTab?.reloadBranches()
+            this.mergeTab?.reloadBranches()
+            this.pushTab?.reloadBranches()
+        }
+    }
+
+    private fun hasRunningTask(): Boolean {
+        return this.buildTab?.isWorking() == true ||
+                this.mergeTab?.isWorking() == true ||
+                this.pushTab?.isWorking() == true ||
+                this.publishTab?.isWorking() == true
     }
 
     private fun loadIcons(stage: Stage) {
@@ -53,16 +96,24 @@ class MainScreen : Application() {
         }
     }
 
-    private fun addTabPane(box: VBox) {
+    private fun addTabPane(box: VBox, stage: Stage) {
         val tabPane = TabPane()
         tabPane.styleClass.add("main-tab-pane")
-        setVgrow(tabPane, Priority.ALWAYS)
-        tabPane.tabs.add(Tab("构建", BuildTab()))
+        tabPane.maxWidth = Double.MAX_VALUE
+        tabPane.maxHeight = Double.MAX_VALUE
+        val buildTab = BuildTab()
+        this.buildTab = buildTab
+        tabPane.tabs.add(Tab("构建", buildTab))
         val publishTab = PublishTab()
+        this.publishTab = publishTab
         val publishTabItem = Tab("发布", publishTab)
         tabPane.tabs.add(publishTabItem)
-        tabPane.tabs.add(Tab("合并分支", MergeBranchTab()))
-        tabPane.tabs.add(Tab("推送", PushTab()))
+        val mergeTab = MergeBranchTab()
+        this.mergeTab = mergeTab
+        tabPane.tabs.add(Tab("合并分支", mergeTab))
+        val pushTab = PushTab()
+        this.pushTab = pushTab
+        tabPane.tabs.add(Tab("推送", pushTab))
         tabPane.selectionModel.selectedItemProperty().addListener { _, _, selected ->
             if (selected === publishTabItem) {
                 publishTab.prepare()
@@ -70,6 +121,18 @@ class MainScreen : Application() {
         }
         tabPane.tabClosingPolicy = TabPane.TabClosingPolicy.UNAVAILABLE
         tabPane.tabDragPolicy = TabPane.TabDragPolicy.REORDER
-        box.children.add(tabPane)
+
+        val container = StackPane(tabPane)
+        container.maxWidth = Double.MAX_VALUE
+        val settingsButton = Button("⚙")
+        settingsButton.styleClass.add("tab-settings-button")
+        settingsButton.tooltip = Tooltip("设置")
+        settingsButton.accessibleText = "设置"
+        settingsButton.setOnAction { this.openSettings(stage) }
+        StackPane.setAlignment(settingsButton, Pos.TOP_RIGHT)
+        StackPane.setMargin(settingsButton, Insets(0.0, 8.0, 0.0, 0.0))
+        container.children.add(settingsButton)
+        setVgrow(container, Priority.ALWAYS)
+        box.children.add(container)
     }
 }

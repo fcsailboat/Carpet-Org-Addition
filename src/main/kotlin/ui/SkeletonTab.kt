@@ -1,6 +1,5 @@
 package ui
 
-import AppConfiguration
 import javafx.animation.Interpolator
 import javafx.animation.KeyFrame
 import javafx.animation.KeyValue
@@ -12,8 +11,6 @@ import javafx.geometry.Insets
 import javafx.geometry.Pos
 import javafx.scene.Node
 import javafx.scene.control.*
-import javafx.scene.input.Clipboard
-import javafx.scene.input.ClipboardContent
 import javafx.scene.layout.*
 import javafx.scene.paint.Color
 import javafx.scene.paint.CycleMethod
@@ -21,7 +18,6 @@ import javafx.scene.paint.LinearGradient
 import javafx.scene.paint.Stop
 import javafx.scene.shape.Rectangle
 import javafx.scene.text.TextAlignment
-import javafx.stage.DirectoryChooser
 import javafx.util.Duration
 import java.text.DecimalFormat
 import java.time.LocalTime
@@ -37,15 +33,12 @@ abstract class SkeletonTab : VBox() {
     private var progressMax: Int = 0
     private val progressShimmer = Rectangle()
     private var progressShimmerAnimation: Timeline? = null
-    protected val folderPathField = TextField()
-    protected val fileBrowseButton = Button("浏览...")
     private val splitPane = SplitPane()
     private val proceeding = Label()
     private val statusDot = Region()
     private val elapsedLabel = Label()
     private var elapsedTimer: Timeline? = null
     private var elapsedStartNanos = 0L
-    private val pathTooltip = Tooltip()
     private val logPanel = LogPanel()
     private val contentStack = StackPane()
     private val loadingOverlay = StackPane()
@@ -220,55 +213,6 @@ abstract class SkeletonTab : VBox() {
         this.elapsedTimer = null
     }
 
-    protected fun addFileChooser() {
-        val box = HBox(8.0)
-        box.alignment = Pos.CENTER_LEFT
-        box.maxWidth = Double.MAX_VALUE
-        box.maxHeight = 34.0
-        this.folderPathField.apply {
-            isEditable = false
-            styleClass.add("path-field")
-            maxWidth = Double.MAX_VALUE
-            maxHeight = 34.0
-            text = AppConfiguration.getDefaultWorkingDirectory().absolutePath
-            onFileChooserUpdate()
-        }
-        this.pathTooltip.text = this.folderPathField.text
-        this.folderPathField.tooltip = this.pathTooltip
-        this.folderPathField.textProperty().addListener { _, _, newValue ->
-            if (newValue.isNullOrBlank()) {
-                this.folderPathField.tooltip = null
-            } else {
-                this.pathTooltip.text = newValue
-                this.folderPathField.tooltip = this.pathTooltip
-            }
-        }
-        val copyPathItem = MenuItem("复制路径")
-        copyPathItem.setOnAction {
-            if (this.folderPathField.text.isNotBlank()) {
-                val content = ClipboardContent()
-                content.putString(this.folderPathField.text)
-                Clipboard.getSystemClipboard().setContent(content)
-            }
-        }
-        this.folderPathField.contextMenu = ContextMenu(copyPathItem)
-        this.fileBrowseButton.setOnAction {
-            val chooser = DirectoryChooser().apply {
-                title = "选择目录"
-                initialDirectory = AppConfiguration.getDefaultWorkingDirectory()
-            }
-            val selectedDir = chooser.showDialog(this.fileBrowseButton.scene.window)
-            if (selectedDir != null) {
-                this.folderPathField.text = selectedDir.absolutePath
-                onFileChooserUpdate()
-            }
-        }
-        box.children.addAll(this.folderPathField, this.fileBrowseButton)
-        this.folderPathField.maxWidth = Double.MAX_VALUE
-        HBox.setHgrow(this.folderPathField, Priority.ALWAYS)
-        this.leftBox.children.add(box)
-    }
-
     protected fun addProgressBar(title: String) {
         val titleLabel = Label(title)
         titleLabel.styleClass.add("progress-title")
@@ -387,6 +331,10 @@ abstract class SkeletonTab : VBox() {
 
     protected fun setDividerPosition(value: Double) {
         this.splitPane.setDividerPositions(*doubleArrayOf(value))
+    }
+
+    fun reloadBranches() {
+        this.onFileChooserUpdate()
     }
 
     protected open fun onFileChooserUpdate() {

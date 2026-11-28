@@ -177,7 +177,7 @@ class PublishTab : SkeletonTab() {
                     val ordinal: String = if (difference == 0) {
                         (index + 1).toString()
                     } else {
-                        "0".repeat(difference) + index.toString()
+                        "0".repeat(difference) + (index + 1).toString()
                     }
                     this.logMessage("${ordinal}. [${metadata.subtitle}]  /  ${metadata.gameVersions}")
                 }
@@ -390,7 +390,7 @@ class PublishTab : SkeletonTab() {
                 val files = event.dragboard.files
                 if (
                     files != null
-                    && files.filter { it.isFile && it.name.endsWith(".jar") }.size == files.size
+                    && files.filter { it.isFile && it.name.endsWith(".jar", ignoreCase = true) }.size == files.size
                     && this.stateHolder.workState == WorkStatus.READY
                 ) {
                     event.acceptTransferModes(TransferMode.COPY)
@@ -404,6 +404,7 @@ class PublishTab : SkeletonTab() {
                 this.listView.addAll(
                     dragboard.files
                         .filter { "sources" !in it.name }
+                        .filter { it.isFile && it.name.endsWith(".jar", ignoreCase = true) }
                         .filter { this.getMetadata(it).mcVersion.isValid() }
                 )
                 event.setDropCompleted(true)
@@ -469,11 +470,16 @@ class PublishTab : SkeletonTab() {
             val chooser = FileChooser().apply {
                 title = "选择文件"
                 initialDirectory = AppConfiguration.getStaging()
+                extensionFilters.add(FileChooser.ExtensionFilter("Fabric 模组 (*.jar)", "*.jar"))
             }
             val selectedFiles = chooser.showOpenMultipleDialog(selection.scene.window)
             if (selectedFiles != null) {
+                val jars = selectedFiles.filter { it.isFile && it.name.endsWith(".jar", ignoreCase = true) }
+                if (jars.size != selectedFiles.size) {
+                    this.logWarning("已忽略${selectedFiles.size - jars.size}个非 .jar 文件。")
+                }
                 this.listView.clear()
-                this.listView.addAll(selectedFiles)
+                this.listView.addAll(jars)
             }
         }
         this.stateHolder.addChangeListener {
@@ -503,6 +509,10 @@ class PublishTab : SkeletonTab() {
         icon.paintIcon(null, graphics2D, 0, 0)
         graphics2D.dispose()
         return SwingFXUtils.toFXImage(image, null)
+    }
+
+    fun isWorking(): Boolean {
+        return this.stateHolder.workState != WorkStatus.READY
     }
 
     private enum class WorkStatus {

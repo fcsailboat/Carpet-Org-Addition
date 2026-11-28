@@ -1,17 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
-    <timestamp key="startupTime" datePattern="yyyyMMdd-HHmmss"/>
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
             <pattern>%blue([%d{HH:mm:ss}]) %highlight([%thread/%level]) %cyan([%logger{36}]) %msg%n</pattern>
         </encoder>
     </appender>
-    <appender name="FILE" class="ch.qos.logback.core.FileAppender">
-        <file>publisher/logs/publisher-${startupTime}.log</file>
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>publisher/logs/publisher.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>publisher/logs/publisher-%d{yyyyMMdd}.%i.log</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>200MB</totalSizeCap>
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
+        </rollingPolicy>
         <encoder>
             <pattern>[%d{HH:mm:ss}] [%thread/%level] [%logger{36}] - %msg%n</pattern>
+            <charset>UTF-8</charset>
         </encoder>
-        <charset>UTF-8</charset>
     </appender>
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>

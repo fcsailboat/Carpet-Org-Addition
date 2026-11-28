@@ -1,12 +1,14 @@
 package util
 
 import AppConfiguration
+import Publisher
 import meta.VersionFormats
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.errors.RepositoryNotFoundException
 import org.eclipse.jgit.lib.BranchTrackingStatus
 import java.awt.Desktop
 import java.io.File
+import java.nio.charset.StandardCharsets
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -21,9 +23,11 @@ import kotlin.math.max
 fun listBranch(path: Path): List<String> {
     if (path.resolve(".git").isDirectory()) {
         try {
-            val git = Git.open(path.toFile())
-            val call = git.branchList().call()
-            return call.stream().map { it.name.replace("refs/heads/", "") }.toList()
+            return Git.open(path.toFile()).use { git ->
+                git.branchList().call().stream()
+                    .map { it.name.replace("refs/heads/", "") }
+                    .toList()
+            }
         } catch (_: RepositoryNotFoundException) {
             return listOf()
         }
@@ -163,13 +167,35 @@ fun revealInFileManager(file: File) {
     }
 }
 
-fun startChildProcess(command: List<String>, directory: File, javaPath: Path): Process {
+fun startChildProcess(
+    command: List<String>,
+    directory: File,
+    javaPath: Path,
+    logger: (String) -> Unit = {}
+): Process {
     val list = ArrayList<String>()
     list.add("cmd")
     list.add("/c")
     list.addAll(command)
     val processBuilder = ProcessBuilder(list)
-    processBuilder.directory(directory).inheritIO()
+    processBuilder.directory(directory)
+    processBuilder.redirectErrorStream(true)
     processBuilder.environment()["JAVA_HOME"] = javaPath.absolutePathString()
-    return processBuilder.start()
+    val process = processBuilder.start()
+    Thread({
+        try {
+            process.inputStream.bufferedReader(StandardCharsets.UTF_8).use { reader ->
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    logger(line)
+                }
+            }
+        } catch (e: Exception) {
+            Publisher.LOGGER.warn("Failed to read child process output: ", e)
+        }
+    }, "Child Process Output").apply {
+        this.isDaemon = true
+        this.start()
+    }
+    return process
 }

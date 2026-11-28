@@ -1,5 +1,6 @@
 package ui
 
+import AppConfiguration
 import Publisher
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
@@ -16,9 +17,7 @@ import javafx.util.Callback
 import org.eclipse.jgit.api.Git
 import util.countOutgoingCommits
 import util.listVersion
-import java.io.File
 import java.io.IOException
-import java.nio.file.Path.of
 
 class PushTab : SkeletonTab() {
     private val listView = WritableUniqueListView<String>()
@@ -28,13 +27,13 @@ class PushTab : SkeletonTab() {
 
     init {
         this.addCurrentProceed()
-        this.addFileChooser()
         this.addVersionList()
         this.addStartButton()
         this.addProgressBar("推送进度")
         this.stateHolder.addChangeListener {
             this.setProgressAnimationActive(it == WorkStatus.RUNNING)
         }
+        this.onFileChooserUpdate()
     }
 
     private fun addVersionList() {
@@ -76,7 +75,7 @@ class PushTab : SkeletonTab() {
         this.stateHolder.addChangeListener {
             refreshButton.isDisable = it != WorkStatus.READY
         }
-        this.listView.setPlaceholder("未找到版本分支，请选择仓库目录后刷新")
+        this.listView.setPlaceholder("未找到版本分支，请检查设置中的工作目录")
         this.addListPanel("选择分支", this.listView, refreshButton)
     }
 
@@ -88,7 +87,6 @@ class PushTab : SkeletonTab() {
         HBox.setHgrow(button, Priority.ALWAYS)
         button.maxWidth = Double.MAX_VALUE
         this.stateHolder.addChangeListener {
-            this.fileBrowseButton.isDisable = it != WorkStatus.READY
             button.isDisable = it == WorkStatus.STOPPING
         }
         this.stateHolder.addChangeListener {
@@ -199,20 +197,21 @@ class PushTab : SkeletonTab() {
     }
 
     override fun onFileChooserUpdate() {
-        val versions = listVersion(of(folderPathField.text))
+        val workingDirectory = AppConfiguration.getDefaultWorkingDirectory()
+        val versions = listVersion(workingDirectory.toPath())
         this.checkStates.clear()
         this.outgoingCommitCounts.clear()
         var repositoryOpened = false
         try {
-            Git.open(File(this.folderPathField.text)).use { git ->
+            Git.open(workingDirectory).use { git ->
                 for (version in versions) {
                     this.outgoingCommitCounts[version] = countOutgoingCommits(git, version)
                 }
             }
             repositoryOpened = true
         } catch (e: IOException) {
-            Publisher.LOGGER.error("无法打开Git仓库：${this.folderPathField.text}", e)
-            this.logError("无法打开Git仓库：${this.folderPathField.text}")
+            Publisher.LOGGER.error("无法打开Git仓库：${workingDirectory.absolutePath}", e)
+            this.logError("无法打开Git仓库：${workingDirectory.absolutePath}")
         }
         for (version in versions) {
             val count = this.outgoingCommitCounts[version] ?: continue
@@ -234,6 +233,10 @@ class PushTab : SkeletonTab() {
         } else {
             this.logMessage("已自动勾选${branches.size}个有传出提交的分支：${branches.joinToString("、")}")
         }
+    }
+
+    fun isWorking(): Boolean {
+        return this.stateHolder.workState != WorkStatus.READY
     }
 
     private fun String.isChecked(): Boolean {

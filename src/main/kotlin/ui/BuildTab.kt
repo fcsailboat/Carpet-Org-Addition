@@ -16,8 +16,6 @@ import org.eclipse.jgit.api.Git
 import publish.JarBuilder
 import util.archiveStagingFile
 import util.listVersion
-import java.io.File
-import java.nio.file.Path.of
 
 
 class BuildTab : SkeletonTab() {
@@ -28,7 +26,6 @@ class BuildTab : SkeletonTab() {
 
     init {
         this.addCurrentProceed()
-        this.addFileChooser()
         this.addVersionList()
         this.addStartButton()
         this.addSkipTestsCheckBox()
@@ -36,6 +33,7 @@ class BuildTab : SkeletonTab() {
         this.stateHolder.addChangeListener {
             this.setProgressAnimationActive(it == WorkStatus.RUNNING)
         }
+        this.onFileChooserUpdate()
     }
 
     private fun addSkipTestsCheckBox() {
@@ -67,12 +65,12 @@ class BuildTab : SkeletonTab() {
                 }
             }
         }
-        this.listView.setPlaceholder("未找到版本分支，请选择包含版本分支的仓库目录")
+        this.listView.setPlaceholder("未找到版本分支，请检查设置中的工作目录")
         this.addListPanel("选择版本", this.listView)
     }
 
     override fun onFileChooserUpdate() {
-        val versions = listVersion(of(folderPathField.text))
+        val versions = listVersion(AppConfiguration.getDefaultWorkingDirectory().toPath())
         checkStates.clear()
         for (version in AppConfiguration.getDefaultSelectionVersions()) {
             checkStates[version] = SimpleBooleanProperty(true)
@@ -89,7 +87,6 @@ class BuildTab : SkeletonTab() {
         HBox.setHgrow(button, Priority.ALWAYS)
         button.maxWidth = Double.MAX_VALUE
         this.stateHolder.addChangeListener {
-            this.fileBrowseButton.isDisable = it != WorkStatus.READY
             button.isDisable = it == WorkStatus.STOPPING
         }
         this.stateHolder.addChangeListener {
@@ -147,23 +144,24 @@ class BuildTab : SkeletonTab() {
             val task = object : Task<Unit>() {
                 override fun call() {
                     updateProgress(0L, totals.toLong())
-                    val workingDirectory = File(folderPathField.text)
-                    val git = Git.open(workingDirectory)
-                    for ((index, version) in list.withIndex()) {
-                        if (stateHolder.cancel) {
-                            break
+                    val workingDirectory = AppConfiguration.getDefaultWorkingDirectory()
+                    Git.open(workingDirectory).use { git ->
+                        for ((index, version) in list.withIndex()) {
+                            if (stateHolder.cancel) {
+                                break
+                            }
+                            updateMessage(version)
+                            logEmptyMessage()
+                            logDividingLineLater()
+                            val builder = JarBuilder(
+                                git,
+                                workingDirectory,
+                                version,
+                                skipTests.isSelected
+                            ) { logMessageLater(it, scope = version) }
+                            builder.run()
+                            updateProgress(index.toLong() + 1, totals.toLong())
                         }
-                        updateMessage(version)
-                        logEmptyMessage()
-                        logDividingLineLater()
-                        val builder = JarBuilder(
-                            git,
-                            workingDirectory,
-                            version,
-                            skipTests.isSelected
-                        ) { logMessageLater(it, scope = version) }
-                        builder.run()
-                        updateProgress(index.toLong() + 1, totals.toLong())
                     }
                 }
             }
@@ -241,6 +239,10 @@ class BuildTab : SkeletonTab() {
                 false
             }
         }
+    }
+
+    fun isWorking(): Boolean {
+        return this.stateHolder.workState != WorkStatus.READY
     }
 
     private fun String.isChecked(): Boolean {

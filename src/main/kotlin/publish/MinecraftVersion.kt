@@ -74,6 +74,10 @@ class MinecraftVersion {
         return this.type != UNKNOWN
     }
 
+    fun isRelease(): Boolean {
+        return this.type == OFFICIAL
+    }
+
     operator fun compareTo(other: MinecraftVersion): Int {
         return compareValuesBy(
             this,
