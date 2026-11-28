@@ -369,6 +369,8 @@ class LogPanel : VBox(6.0) {
             this.levelLabel.minWidth = 16.0
             this.levelLabel.alignment = Pos.TOP_CENTER
             this.scopeLabel.styleClass.add("log-scope")
+            this.scopeLabel.minWidth = USE_PREF_SIZE
+            this.scopeLabel.maxWidth = USE_PREF_SIZE
             this.scopeLabel.tooltip = Tooltip("点击按该分支筛选")
             this.scopeLabel.setOnMouseClicked {
                 val scope = this.item?.scope ?: return@setOnMouseClicked
@@ -376,19 +378,22 @@ class LogPanel : VBox(6.0) {
             }
             this.messageLabel.styleClass.add("log-message")
             this.messageLabel.isWrapText = true
-            val fixedWidth = 58.0 + 16.0 + 6.0 * 3 + 12.0
+            val fixedWidth = 58.0 + 16.0 + 6.0 * 3 + 20.0
             val scopeWidth = Bindings.`when`(this.scopeLabel.visibleProperty())
                 .then(this.scopeLabel.widthProperty())
                 .otherwise(0.0)
             this.messageLabel.prefWidthProperty().bind(
                 Bindings.max(
                     120.0,
-                    this@LogPanel.listView.widthProperty().subtract(fixedWidth).subtract(scopeWidth)
+                    this.widthProperty().subtract(fixedWidth).subtract(scopeWidth)
                 )
             )
             this.messageLabel.maxWidth = Double.MAX_VALUE
+            this.messageLabel.minWidth = 0.0
             this.box.alignment = Pos.TOP_LEFT
-            this.box.maxWidth = Double.MAX_VALUE
+            this.box.prefWidthProperty().bind(Bindings.max(0.0, this.widthProperty().subtract(20.0)))
+            this.box.maxWidthProperty().bind(Bindings.max(0.0, this.widthProperty().subtract(20.0)))
+            this.box.minWidth = 0.0
             HBox.setHgrow(this.messageLabel, Priority.ALWAYS)
 
             this.dividerLine.styleClass.add("log-divider")
@@ -398,7 +403,7 @@ class LogPanel : VBox(6.0) {
             this.dividerBox.alignment = Pos.CENTER_LEFT
             this.dividerBox.maxWidth = Double.MAX_VALUE
             this.dividerBox.prefWidthProperty().bind(
-                Bindings.max(120.0, this@LogPanel.listView.widthProperty().subtract(24.0))
+                Bindings.max(120.0, this.widthProperty().subtract(24.0))
             )
             HBox.setHgrow(this.dividerLine, Priority.ALWAYS)
         }
