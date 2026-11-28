@@ -297,6 +297,7 @@ class SettingsDialog(private val owner: Window) {
         scroll.hbarPolicy = ScrollPane.ScrollBarPolicy.NEVER
         scroll.styleClass.add("settings-scroll")
         scroll.content = pages[0]
+        SmoothScroll.install(scroll)
         VBox.setVgrow(scroll, Priority.ALWAYS)
         nav.selectionModel.selectedIndexProperty().addListener { _, _, newValue ->
             val index = newValue?.toInt() ?: return@addListener

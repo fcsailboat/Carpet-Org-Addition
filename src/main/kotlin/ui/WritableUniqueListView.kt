@@ -5,6 +5,7 @@ import javafx.collections.ListChangeListener
 import javafx.collections.ObservableList
 import javafx.geometry.Pos
 import javafx.scene.control.*
+import javafx.scene.input.ScrollEvent
 import javafx.scene.layout.Priority
 import javafx.scene.layout.VBox
 import javafx.scene.text.TextAlignment
@@ -35,12 +36,36 @@ class WritableUniqueListView<T> : VBox(), Iterable<T> {
         }
     var sorter: Comparator<T>? = null
     val size: Int get() = this.observableList.size
+    private val scrollAnimator = SmoothScroll.Animator {
+        val scrollBar = this.listView.lookup(".scroll-bar:vertical") as? ScrollBar
+        if (scrollBar == null || !scrollBar.isVisible) {
+            null
+        } else {
+            SmoothScroll.Target(
+                scrollBar.valueProperty(),
+                scrollBar.min,
+                scrollBar.max
+            ) { notches ->
+                val viewport = scrollBar.visibleAmount.coerceAtLeast(SmoothScroll.MIN_VIEWPORT_FRACTION)
+                val totalItems = this.observableList.size.coerceAtLeast(1)
+                maxOf(
+                    notches * viewport * SmoothScroll.VIEWPORT_FRACTION,
+                    notches * SmoothScroll.MIN_ROWS / totalItems
+                )
+            }
+        }
+    }
 
     init {
         this.children.add(this.listView)
         this.listView.minHeight = 0.0
         this.listView.maxWidth = Double.MAX_VALUE
         setVgrow(this.listView, Priority.ALWAYS)
+        this.listView.addEventFilter(ScrollEvent.SCROLL) { event ->
+            if (this.scrollAnimator.handle(event.deltaY)) {
+                event.consume()
+            }
+        }
     }
 
     fun setPlaceholder(text: String) {
