@@ -57,6 +57,7 @@ class MergeBranchTab : SkeletonTab() {
                 val alert = Alert(Alert.AlertType.CONFIRMATION)
                 alert.title = "分支未排序"
                 alert.headerText = "已选择的分支尚未按版本排序，是否继续合并？"
+                DialogStyler.apply(alert)
                 val result = alert.showAndWait().getOrNull() ?: return@addChangeValidator false
                 return@addChangeValidator result == ButtonType.OK
             }

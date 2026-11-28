@@ -231,6 +231,7 @@ class PublishTab : SkeletonTab() {
                     val alert = Alert(Alert.AlertType.ERROR)
                     alert.title = "拒绝发布！"
                     alert.headerText = "待发布模组版本不统一！"
+                    DialogStyler.apply(alert)
                     alert.showAndWait()
                     return@add false
                 }
@@ -247,6 +248,7 @@ class PublishTab : SkeletonTab() {
                 val alert = Alert(Alert.AlertType.ERROR)
                 alert.title = "拒绝发布！"
                 alert.headerText = "待发布模组Minecraft支持版本重复！"
+                DialogStyler.apply(alert)
                 alert.showAndWait()
                 return@add false
             }
@@ -268,6 +270,7 @@ class PublishTab : SkeletonTab() {
                     val alert = Alert(Alert.AlertType.CONFIRMATION)
                     alert.title = "确认发布。"
                     alert.headerText = "待发布模组构建时间跨度过大，确认是否发布。"
+                    DialogStyler.apply(alert)
                     val result = alert.showAndWait().getOrNull() ?: return@add false
                     return@add result == ButtonType.OK
                 }

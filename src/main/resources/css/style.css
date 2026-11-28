@@ -637,8 +637,8 @@ Label:strikethrough > .text {
     -fx-background-insets: 0;
     -fx-text-fill: #2b2b2b;
     -fx-font-family: "Segoe UI Symbol";
-    -fx-font-size: 22px;
-    -fx-padding: 0 10;
+    -fx-font-size: 24px;
+    -fx-padding: -2 10;
     -fx-min-height: 32;
     -fx-pref-height: 32;
     -fx-max-height: 32;
@@ -653,6 +653,65 @@ Label:strikethrough > .text {
 .button.tab-settings-button:pressed {
     -fx-background-color: #d0d0d0;
     -fx-background-radius: 6;
+}
+
+/* ---------- 通用对话框 ---------- */
+.app-dialog {
+    -fx-font-family: "Microsoft YaHei UI";
+    -fx-font-size: 13px;
+    -fx-background-color: #f9f9f9;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+}
+
+.app-dialog > .header-panel {
+    -fx-background-color: #f3f3f3;
+    -fx-padding: 16 18;
+    -fx-border-width: 0;
+}
+
+.app-dialog > .header-panel > .label {
+    -fx-text-fill: #1b1b1b;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+
+.app-dialog > .content.label {
+    -fx-text-fill: #3f3f3f;
+    -fx-font-size: 13px;
+    -fx-padding: 14 18;
+    -fx-wrap-text: true;
+}
+
+.app-dialog > .button-bar {
+    -fx-background-color: #f3f3f3;
+    -fx-padding: 0;
+    -fx-border-width: 0;
+}
+
+.app-dialog > .button-bar > .container {
+    -fx-padding: 10 16;
+}
+
+.app-dialog .button {
+    -fx-min-width: 84;
+    -fx-padding: 6 18;
+}
+
+.app-dialog .button:default {
+    -fx-background-color: #005fb8;
+    -fx-border-color: #005fb8;
+    -fx-text-fill: #ffffff;
+}
+
+.app-dialog .button:default:hover {
+    -fx-background-color: #00539f;
+    -fx-border-color: #00539f;
+}
+
+.app-dialog .button:default:pressed {
+    -fx-background-color: #004a8f;
+    -fx-border-color: #004a8f;
 }
 
 /* ---------- 设置对话框（Windows 11设置式） ---------- */

@@ -241,6 +241,7 @@ class BuildTab : SkeletonTab() {
         Platform.runLater {
             alert.dialogPane.lookupButton(ARCHIVE_BUTTON)?.requestFocus()
         }
+        DialogStyler.apply(alert)
         val result: ButtonType? = alert.showAndWait().orElse(null)
         return when (result) {
 

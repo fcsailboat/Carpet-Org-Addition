@@ -45,6 +45,7 @@ class MainScreen : Application() {
             alert.headerText = "有任务正在运行"
             alert.contentText = "请先停止当前构建、合并或发布任务，再修改设置。"
             alert.initOwner(stage)
+            DialogStyler.apply(alert)
             alert.showAndWait()
             return
         }
@@ -138,7 +139,7 @@ class MainScreen : Application() {
         settingsButton.accessibleText = "设置"
         settingsButton.setOnAction { this.openSettings(stage) }
         StackPane.setAlignment(settingsButton, Pos.TOP_RIGHT)
-        StackPane.setMargin(settingsButton, Insets(0.0, 8.0, 0.0, 0.0))
+        StackPane.setMargin(settingsButton, Insets(1.0, 8.0, 0.0, 0.0))
         container.children.add(settingsButton)
         setVgrow(container, Priority.ALWAYS)
         box.children.add(container)

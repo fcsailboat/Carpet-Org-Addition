@@ -222,6 +222,7 @@ class SettingsDialog(private val owner: Window) {
                 alert.headerText = "请检查系统默认程序设置"
                 alert.contentText = e.message ?: configFile.absolutePath
                 alert.initOwner(dialogOwner())
+                DialogStyler.apply(alert)
                 alert.showAndWait()
             }
         }
@@ -442,6 +443,7 @@ class SettingsDialog(private val owner: Window) {
                 alert.contentText = uncovered.joinToString("\n") +
                         "\n\n如果其中有需要构建的版本，请补充规则；仍要保存吗？"
                 alert.initOwner(dialogOwner())
+                DialogStyler.apply(alert)
                 alert.buttonTypes.setAll(ButtonType.OK, ButtonType.CANCEL)
                 val result = alert.showAndWait().orElse(ButtonType.CANCEL)
                 if (result != ButtonType.OK) {
