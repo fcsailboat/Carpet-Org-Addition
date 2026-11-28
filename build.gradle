@@ -23,6 +23,9 @@ repositories {
     maven {
         url 'https://maven.aliyun.com/repository/public'
     }
+    maven {
+        url 'https://maven.fallenbreath.me/releases'
+    }
 }
 
 dependencies {
@@ -38,6 +41,7 @@ dependencies {
     // Lithium: https://modrinth.com/mod/lithium/versions
     compileOnly("maven.modrinth:lithium:${lithium_version}")
     testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
+    runtimeOnly "me.fallenbreath:mixin-auditor:${project.mixin_auditor_version}"
 }
 
 processResources {
@@ -128,6 +132,14 @@ loom {
                     "-Dmixin.debug.export=true",
                     "-DgenerateRuleDocument=true"
             )
+        }
+        serverMixinAudit {
+            server()
+            vmArgs '-DmixinAuditor.audit=true'
+        }
+        clientMixinAudit {
+            client()
+            vmArgs('-DmixinAuditor.audit=true', '-DmixinAuditor.when=game_init')
         }
     }
     // 访问加宽器
