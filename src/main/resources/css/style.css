@@ -655,7 +655,7 @@ Label:strikethrough > .text {
     -fx-background-radius: 6;
 }
 
-/* ---------- 设置对话框（Windows 11 设置式） ---------- */
+/* ---------- 设置对话框（Windows 11设置式） ---------- */
 .settings-dialog {
     -fx-font-family: "Microsoft YaHei UI";
     -fx-font-size: 14px;
@@ -762,7 +762,7 @@ Label:strikethrough > .text {
     -fx-font-size: 13px;
 }
 
-/* ---------- 设置页 ComboBox ---------- */
+/* ---------- 设置页ComboBox ---------- */
 .settings-dialog .combo-box {
     -fx-background-color: #ffffff;
     -fx-border-color: #d0d0d0;

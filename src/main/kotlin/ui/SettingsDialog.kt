@@ -83,7 +83,7 @@ class SettingsDialog(private val owner: Window) {
             javaRows.add(javaRow)
             javaRowsBox.children.add(row)
             browse.setOnAction {
-                this.chooseDirectory(pathField, "选择 Java 路径", dialogOwner())
+                this.chooseDirectory(pathField, "选择Java路径", dialogOwner())
             }
             remove.setOnAction {
                 javaRows.remove(javaRow)
@@ -101,7 +101,7 @@ class SettingsDialog(private val owner: Window) {
             addJavaRow(version, path.toAbsolutePath().normalize().toString())
         }
 
-        val addJavaButton = Button("添加 Java 版本")
+        val addJavaButton = Button("添加Java版本")
         addJavaButton.setOnAction {
             addJavaRow("", "")
             javaRows.lastOrNull()?.versionField?.requestFocus()
@@ -112,7 +112,7 @@ class SettingsDialog(private val owner: Window) {
 
         fun addJavaDependRow(expression: String, javaVersion: Int?) {
             val expressionField = TextField(expression)
-            expressionField.promptText = "例如 26.1+ 或 1.20.5-1.21.11"
+            expressionField.promptText = "例如26.1+或1.20.5-1.21.11"
             expressionField.maxWidth = Double.MAX_VALUE
             val javaVersionBox = ComboBox(javaVersionChoices)
             javaVersionBox.prefWidth = 90.0
@@ -157,7 +157,7 @@ class SettingsDialog(private val owner: Window) {
         HBox.setHgrow(workingDirectoryField, Priority.ALWAYS)
         workingDirectoryBox.maxWidth = Double.MAX_VALUE
 
-        val selectionHint = Label("多个版本用英文逗号分隔，例如 26.1, 26.2")
+        val selectionHint = Label("多个版本用英文逗号分隔，例如26.1, 26.2")
         selectionHint.styleClass.add("settings-card-desc")
         val selectionBox = VBox(4.0)
         selectionBox.children.addAll(selectionField, selectionHint)
@@ -195,7 +195,7 @@ class SettingsDialog(private val owner: Window) {
             this.card("默认勾选版本", "打开构建或合并页时默认勾选的版本。", selectionBox),
             this.card(
                 "配置文件",
-                "打开 config.json 查看或编辑完整配置；Token 等未在设置窗口中直接编辑的内容可在这里修改，修改后需重启 Publisher 生效。",
+                "打开config.json查看或编辑完整配置；Token等未在设置窗口中直接编辑的内容可在这里修改，修改后需重启Publisher生效。",
                 openConfigButton
             )
         )
@@ -203,16 +203,16 @@ class SettingsDialog(private val owner: Window) {
             "发布",
             this.card(
                 "Modrinth Token",
-                "只读显示；修改请点击“编辑配置文件”，保存后需重启 Publisher 生效。",
+                "只读显示；修改请点击“编辑配置文件”，保存后需重启Publisher生效。",
                 tokenBox
             )
         )
         val environmentPage = this.page(
             "环境",
-            this.card("Java 版本", "为需要构建或合并的 Java 版本配置 JAVA_HOME。", javaControls),
+            this.card("Java版本", "为需要构建或合并的Java版本配置JAVA_HOME。", javaControls),
             this.card(
-                "Java 依赖映射",
-                "java_depends：Minecraft 版本表达式 → Java 版本；保存时自动排序，重叠规则会拒绝保存。",
+                "Java依赖映射",
+                "java_depends：Minecraft版本表达式 → Java版本；保存时自动排序，重叠规则会拒绝保存。",
                 javaDependControls
             )
         )
@@ -295,33 +295,33 @@ class SettingsDialog(private val owner: Window) {
                 return fail("默认勾选版本不合法：$invalidVersion")
             }
             if (javaRows.isEmpty()) {
-                return fail("至少需要配置一个 Java 版本。")
+                return fail("至少需要配置一个Java版本。")
             }
             val javaVersions = HashSet<Int>()
             val paths = LinkedHashMap<String, Path>()
             for ((versionField, pathField) in javaRows) {
                 val version = versionField.text.trim()
                 if (version.isEmpty()) {
-                    return fail("Java 版本不能为空。")
+                    return fail("Java版本不能为空。")
                 }
                 if (!version.matches(Regex("\\d+"))) {
-                    return fail("Java 版本必须是数字：${versionField.text}")
+                    return fail("Java版本必须是数字：${versionField.text}")
                 }
                 val number = version.toIntOrNull()
-                    ?: return fail("Java 版本不合法：$version")
+                    ?: return fail("Java版本不合法：$version")
                 if (number <= 0) {
-                    return fail("Java 版本必须大于 0：$version")
+                    return fail("Java版本必须大于0：$version")
                 }
                 if (!javaVersions.add(number)) {
-                    return fail("Java 版本重复：$number")
+                    return fail("Java版本重复：$number")
                 }
                 val pathText = pathField.text.trim()
                 if (pathText.isEmpty()) {
-                    return fail("Java $number 的路径不能为空。")
+                    return fail("Java ${number}的路径不能为空。")
                 }
                 val file = File(pathText)
                 if (!file.isDirectory) {
-                    return fail("Java 路径不存在：$pathText")
+                    return fail("Java路径不存在：$pathText")
                 }
                 paths["java_$number"] = file.toPath().toAbsolutePath().normalize()
             }
@@ -330,7 +330,7 @@ class SettingsDialog(private val owner: Window) {
             for ((expressionField, javaVersionBox) in javaDependRows) {
                 val expression = expressionField.text.trim()
                 if (expression.isEmpty()) {
-                    return fail("java_depends 的版本表达式不能为空。")
+                    return fail("java_depends的版本表达式不能为空。")
                 }
                 val rule = try {
                     JavaDependRule.parse(expression)
@@ -338,9 +338,9 @@ class SettingsDialog(private val owner: Window) {
                     return fail(e.message ?: "无法解析版本表达式：$expression")
                 }
                 val javaVersion = javaVersionBox.value
-                    ?: return fail("请为规则“$expression”选择 Java 版本。")
+                    ?: return fail("请为规则“$expression”选择Java版本。")
                 if (javaVersion !in javaVersions) {
-                    return fail("规则“$expression”引用的 Java $javaVersion 没有配置 JAVA_HOME。")
+                    return fail("规则“$expression”引用的Java ${javaVersion}没有配置JAVA_HOME。")
                 }
                 parsedRules.add(DependRule(rule, javaVersion))
             }
@@ -352,7 +352,7 @@ class SettingsDialog(private val owner: Window) {
                 for (j in i + 1 until sortedRules.size) {
                     if (sortedRules[i].rule.overlaps(sortedRules[j].rule)) {
                         return fail(
-                            "java_depends 规则重叠：${sortedRules[i].rule.expression} 和 ${sortedRules[j].rule.expression}"
+                            "java_depends规则重叠：${sortedRules[i].rule.expression}和${sortedRules[j].rule.expression}"
                         )
                     }
                 }
@@ -366,8 +366,8 @@ class SettingsDialog(private val owner: Window) {
             val uncovered = this.findUncoveredVersions(sortedRules.map { it.rule })
             if (uncovered.isNotEmpty()) {
                 val alert = Alert(Alert.AlertType.WARNING)
-                alert.title = "java_depends 未覆盖全部版本"
-                alert.headerText = "以下 Minecraft 版本没有匹配的规则："
+                alert.title = "java_depends未覆盖全部版本"
+                alert.headerText = "以下Minecraft版本没有匹配的规则："
                 alert.contentText = uncovered.joinToString("\n") +
                         "\n\n如果其中有需要构建的版本，请补充规则；仍要保存吗？"
                 alert.initOwner(dialogOwner())
@@ -454,7 +454,7 @@ class SettingsDialog(private val owner: Window) {
                 .sortedWith { left, right -> MinecraftVersion(left).compareTo(MinecraftVersion(right)) }
                 .toList()
             return if (uncovered.size > 20) {
-                uncovered.take(20) + "… 共 ${uncovered.size} 个"
+                uncovered.take(20) + "… 共${uncovered.size}个"
             } else {
                 uncovered
             }
@@ -467,15 +467,15 @@ class SettingsDialog(private val owner: Window) {
             return listOf("所有版本")
         }
         val gaps = ArrayList<String>()
-        rules.first().lower?.let { gaps.add("低于 $it") }
+        rules.first().lower?.let { gaps.add("低于$it") }
         for (index in 0 until rules.size - 1) {
             val upper = rules[index].upper ?: continue
             val nextLower = rules[index + 1].lower ?: continue
             if (upper < nextLower) {
-                gaps.add("$upper 与 $nextLower 之间")
+                gaps.add("${upper}与${nextLower}之间")
             }
         }
-        rules.last().upper?.let { gaps.add("高于 $it") }
+        rules.last().upper?.let { gaps.add("高于$it") }
         return gaps
     }
 

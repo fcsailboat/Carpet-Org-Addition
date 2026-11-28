@@ -470,13 +470,13 @@ class PublishTab : SkeletonTab() {
             val chooser = FileChooser().apply {
                 title = "选择文件"
                 initialDirectory = AppConfiguration.getStaging()
-                extensionFilters.add(FileChooser.ExtensionFilter("Fabric 模组 (*.jar)", "*.jar"))
+                extensionFilters.add(FileChooser.ExtensionFilter("Fabric模组(*.jar)", "*.jar"))
             }
             val selectedFiles = chooser.showOpenMultipleDialog(selection.scene.window)
             if (selectedFiles != null) {
                 val jars = selectedFiles.filter { it.isFile && it.name.endsWith(".jar", ignoreCase = true) }
                 if (jars.size != selectedFiles.size) {
-                    this.logWarning("已忽略${selectedFiles.size - jars.size}个非 .jar 文件。")
+                    this.logWarning("已忽略${selectedFiles.size - jars.size}个非.jar文件。")
                 }
                 this.listView.clear()
                 this.listView.addAll(jars)

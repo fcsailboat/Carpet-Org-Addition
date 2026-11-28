@@ -153,7 +153,7 @@ class PushTab : SkeletonTab() {
                     logEmptyMessage()
                     logDividingLineLater()
                     logMessageLater("正在推送分支：$version [${index + 1}/$totals]", scope = version)
-                    // TODO 替换为实际推送
+                    // TODO替换为实际推送
                     Thread.sleep(3000L)
                     if (stateHolder.cancel) {
                         break

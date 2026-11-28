@@ -308,7 +308,7 @@ class LogPanel : VBox(6.0) {
 
     private fun buildSaveText(): String {
         val builder = StringBuilder()
-        builder.appendLine("# Publisher 详细信息")
+        builder.appendLine("# Publisher详细信息")
         builder.appendLine("# 保存时间：${LocalDateTime.now().format(DATE_TIME_FORMAT)}")
         builder.appendLine("# 条目数：${this.entries.size}")
         builder.appendLine()
