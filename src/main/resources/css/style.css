@@ -524,6 +524,13 @@
     -fx-padding: 24;
 }
 
+/* ---------- 合并后操作单选 ---------- */
+.run-option {
+    -fx-font-size: 12px;
+    -fx-padding: 0;
+    -fx-label-padding: 0 0 0 2;
+}
+
 /* ---------- 复选框 ---------- */
 .check-box {
     -fx-cursor: hand;

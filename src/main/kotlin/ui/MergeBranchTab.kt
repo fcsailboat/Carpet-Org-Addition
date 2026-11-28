@@ -6,10 +6,8 @@ import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.concurrent.Task
 import javafx.concurrent.Worker
-import javafx.scene.control.Alert
-import javafx.scene.control.Button
-import javafx.scene.control.ButtonType
-import javafx.scene.control.CheckBox
+import javafx.geometry.Pos
+import javafx.scene.control.*
 import javafx.scene.layout.HBox
 import javafx.scene.layout.Priority
 import org.eclipse.jgit.api.Git
@@ -24,13 +22,17 @@ class MergeBranchTab : SkeletonTab() {
     private val checkStates = HashMap<Branch, BooleanProperty>()
     private var git: Git? = null
     private val stateHolder = WorkStateHolder(WorkStatus.READY)
-    private val runClient = CheckBox("运行客户端")
+    private val runOptionGroup = ToggleGroup()
+    private val mixinAudit = RadioButton("Mixin审查")
+    private val runClient = RadioButton("启动客户端")
+    private val runServer = RadioButton("启动服务端")
+    private val noOperation = RadioButton("无操作")
 
     init {
         this.addCurrentProceed()
         this.addBranchList()
         this.addMergeButton()
-        this.addRunClientCheckBox()
+        this.addRunOptions()
         this.addProgressBar("合并进度")
         this.stateHolder.addChangeListener {
             this.setProgressAnimationActive(it == WorkStatus.RUNNING)
@@ -38,11 +40,30 @@ class MergeBranchTab : SkeletonTab() {
         this.onFileChooserUpdate()
     }
 
-    private fun addRunClientCheckBox() {
-        val box = HBox()
-        this.runClient.isSelected = true
-        box.children.add(this.runClient)
+    private fun addRunOptions() {
+        this.mixinAudit.toggleGroup = this.runOptionGroup
+        this.runClient.toggleGroup = this.runOptionGroup
+        this.runServer.toggleGroup = this.runOptionGroup
+        this.noOperation.toggleGroup = this.runOptionGroup
+        this.mixinAudit.isSelected = true
+        for (option in listOf(this.mixinAudit, this.runClient, this.runServer, this.noOperation)) {
+            option.styleClass.add("run-option")
+            option.alignment = Pos.CENTER
+            option.maxWidth = Double.MAX_VALUE
+            HBox.setHgrow(option, Priority.ALWAYS)
+        }
+        val box = HBox(4.0)
+        box.alignment = Pos.CENTER
+        box.maxWidth = Double.MAX_VALUE
+        box.children.addAll(this.mixinAudit, this.runClient, this.runServer, this.noOperation)
         this.leftBox.children.add(box)
+        this.stateHolder.addChangeListener {
+            val disabled = it != WorkStatus.READY
+            this.mixinAudit.isDisable = disabled
+            this.runClient.isDisable = disabled
+            this.runServer.isDisable = disabled
+            this.noOperation.isDisable = disabled
+        }
     }
 
     private fun addMergeButton() {
@@ -93,9 +114,6 @@ class MergeBranchTab : SkeletonTab() {
             this.stateHolder.cancel = it == WorkStatus.STOPPING
         }
         this.stateHolder.addChangeListener {
-            this.runClient.isDisable = it != WorkStatus.READY
-        }
-        this.stateHolder.addChangeListener {
             if (it == WorkStatus.READY) {
                 this.setCurrentProceed("当前状态", "合并未开始")
             }
@@ -134,23 +152,60 @@ class MergeBranchTab : SkeletonTab() {
                     val skipped = current.acceptMerge(prev) {
                         logMessageLater(it, scope = current.name)
                     }
-                    if (runClient.isSelected) {
-                        if (skipped) {
-                            logMessageLater("已跳过启动客户端", scope = current.name)
+                    if (skipped) {
+                        when {
+                            this@MergeBranchTab.mixinAudit.isSelected ->
+                                logMessageLater("已跳过Mixin审查", scope = current.name)
+
+                            this@MergeBranchTab.runClient.isSelected ->
+                                logMessageLater("已跳过启动客户端", scope = current.name)
+
+                            this@MergeBranchTab.runServer.isSelected ->
+                                logMessageLater("已跳过启动服务端", scope = current.name)
+
+                            else -> Unit
+                        }
+                    } else if (this@MergeBranchTab.mixinAudit.isSelected) {
+                        val auditTarget = AppConfiguration.getMixinAuditTarget()
+                        if (!this@MergeBranchTab.hasGradleTask(auditTarget.auditTask, current.name)) {
+                            logMessageLater(
+                                "未找到Mixin审查任务，改为启动${auditTarget.displayName}进行验证",
+                                LogLevel.WARNING,
+                                current.name
+                            )
+                            val fallbackExitCode = this@MergeBranchTab.runGradleTask(
+                                auditTarget.fallbackTask,
+                                current.name
+                            )
+                            if (fallbackExitCode != 0) {
+                                throw IllegalStateException(
+                                    "${auditTarget.displayName}回退启动异常终止，退出码：$fallbackExitCode"
+                                )
+                            }
                         } else {
-                            logMessageLater("正在启动客户端", scope = current.name)
-                            val command = listOf("gradlew", "runClient")
-                            val directory = AppConfiguration.getDefaultWorkingDirectory()
-                            val javaVersion = AppConfiguration.getJavaDependVersion(current.name)
-                            val javaPath = AppConfiguration.getJavaPath(javaVersion)
-                            val process = startChildProcess(command, directory, javaPath) { line ->
-                                logMessageLater(line, scope = current.name)
+                            logMessageLater(
+                                "正在运行Mixin审查（${auditTarget.displayName}）",
+                                scope = current.name
+                            )
+                            val auditExitCode = this@MergeBranchTab.runGradleTask(
+                                auditTarget.auditTask,
+                                current.name
+                            )
+                            if (auditExitCode != 0) {
+                                throw IllegalStateException("Mixin审查失败，退出码：$auditExitCode")
                             }
-                            val exitCode = process.waitFor()
-                            if (exitCode != 0) {
-                                throw IllegalStateException("客户端异常终止，退出码：$exitCode")
-                            }
-                            logMessageLater("完成", scope = current.name)
+                        }
+                    } else if (this@MergeBranchTab.runClient.isSelected) {
+                        logMessageLater("正在启动客户端", scope = current.name)
+                        val exitCode = this@MergeBranchTab.runGradleTask("runClient", current.name)
+                        if (exitCode != 0) {
+                            throw IllegalStateException("客户端异常终止，退出码：$exitCode")
+                        }
+                    } else if (this@MergeBranchTab.runServer.isSelected) {
+                        logMessageLater("正在启动服务端", scope = current.name)
+                        val exitCode = this@MergeBranchTab.runGradleTask("runServer", current.name)
+                        if (exitCode != 0) {
+                            throw IllegalStateException("服务端异常终止，退出码：$exitCode")
                         }
                     }
                     updateProgress(index.toLong(), totals.toLong() - 1)
@@ -188,6 +243,37 @@ class MergeBranchTab : SkeletonTab() {
             }
         }
         Thread(task, "Merge Branch Worker").start()
+    }
+
+    private fun hasGradleTask(task: String, branch: String): Boolean {
+        val directory = AppConfiguration.getDefaultWorkingDirectory()
+        val javaVersion = AppConfiguration.getJavaDependVersion(branch)
+        val javaPath = AppConfiguration.getJavaPath(javaVersion)
+        val process = try {
+            startChildProcess(
+                listOf("gradlew", "-q", "help", "--task", task),
+                directory,
+                javaPath
+            )
+        } catch (e: Exception) {
+            Publisher.LOGGER.warn("Cannot check Gradle task: $task", e)
+            return false
+        }
+        return process.waitFor() == 0
+    }
+
+    private fun runGradleTask(task: String, branch: String): Int {
+        val directory = AppConfiguration.getDefaultWorkingDirectory()
+        val javaVersion = AppConfiguration.getJavaDependVersion(branch)
+        val javaPath = AppConfiguration.getJavaPath(javaVersion)
+        val process = startChildProcess(listOf("gradlew", task), directory, javaPath) { line ->
+            logMessageLater(line, scope = branch)
+        }
+        val exitCode = process.waitFor()
+        if (exitCode == 0) {
+            logMessageLater("完成", scope = branch)
+        }
+        return exitCode
     }
 
     private fun isOrdered(): Boolean {

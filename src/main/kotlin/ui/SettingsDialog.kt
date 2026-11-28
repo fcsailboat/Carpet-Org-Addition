@@ -2,6 +2,7 @@ package ui
 
 import AppConfiguration
 import JavaDependRule
+import MixinAuditTarget
 import StagingConflictStrategy
 import javafx.collections.FXCollections
 import javafx.event.ActionEvent
@@ -209,6 +210,21 @@ class SettingsDialog(private val owner: Window) {
             this.value = AppConfiguration.getStagingConflictStrategy()
             this.maxWidth = Double.MAX_VALUE
         }
+        val mixinAuditTargetBox = ComboBox(
+            FXCollections.observableArrayList(MixinAuditTarget.entries)
+        ).apply {
+            this.converter = object : StringConverter<MixinAuditTarget>() {
+                override fun toString(target: MixinAuditTarget?): String {
+                    return target?.displayName ?: ""
+                }
+
+                override fun fromString(string: String?): MixinAuditTarget? {
+                    return MixinAuditTarget.entries.firstOrNull { it.displayName == string }
+                }
+            }
+            this.value = AppConfiguration.getMixinAuditTarget()
+            this.maxWidth = Double.MAX_VALUE
+        }
         val autoArchiveAfterPublishCheckBox = CheckBox("发布成功后自动归档暂存区文件").apply {
             this.isSelected = AppConfiguration.isAutoArchiveAfterPublish()
         }
@@ -278,6 +294,11 @@ class SettingsDialog(private val owner: Window) {
         val buildPage = this.page(
             "构建",
             this.card("构建选项", "构建页仍可临时修改是否跳过测试。", defaultSkipTestsCheckBox),
+            this.card(
+                "Mixin审查",
+                "审查在客户端还是服务端运行；找不到审查任务时回退为普通启动。",
+                mixinAuditTargetBox
+            ),
             this.card("暂存区冲突", "构建前暂存区有文件时如何处理。", stagingConflictStrategyBox),
             this.card("暂存区目录", "构建产物先写入此目录。", stagingDirectoryBox),
             this.card("归档目录", "手动或自动归档的文件移动到这里。", archiveDirectoryBox)
@@ -482,6 +503,8 @@ class SettingsDialog(private val owner: Window) {
 
             val stagingConflictStrategy = stagingConflictStrategyBox.value
                 ?: StagingConflictStrategy.ASK_EVERY_TIME
+            val mixinAuditTarget = mixinAuditTargetBox.value
+                ?: MixinAuditTarget.CLIENT
             return SettingsData(
                 workingDirectory,
                 selectionVersions,
@@ -492,6 +515,7 @@ class SettingsDialog(private val owner: Window) {
                 archiveDirectory,
                 defaultSkipTestsCheckBox.isSelected,
                 stagingConflictStrategy,
+                mixinAuditTarget,
                 autoArchiveAfterPublishCheckBox.isSelected
             )
         }
@@ -515,6 +539,7 @@ class SettingsDialog(private val owner: Window) {
                         data.archiveDirectory,
                         data.defaultSkipTests,
                         data.stagingConflictStrategy,
+                        data.mixinAuditTarget,
                         data.autoArchiveAfterPublish
                     )
                 } catch (e: Exception) {
@@ -673,6 +698,7 @@ class SettingsDialog(private val owner: Window) {
         val archiveDirectory: File,
         val defaultSkipTests: Boolean,
         val stagingConflictStrategy: StagingConflictStrategy,
+        val mixinAuditTarget: MixinAuditTarget,
         val autoArchiveAfterPublish: Boolean
     )
 }

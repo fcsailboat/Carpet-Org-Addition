@@ -49,6 +49,12 @@ class AppConfiguration {
             return this.readConfig().get("auto_archive_after_publish")?.asBoolean ?: false
         }
 
+        fun getMixinAuditTarget(): MixinAuditTarget {
+            return MixinAuditTarget.fromConfigValue(
+                this.readConfig().get("mixin_audit_target")?.asString
+            )
+        }
+
         fun saveSettings(
             workingDirectory: File,
             selectionVersions: List<String>,
@@ -59,6 +65,7 @@ class AppConfiguration {
             archiveDirectory: File,
             defaultSkipTests: Boolean,
             stagingConflictStrategy: StagingConflictStrategy,
+            mixinAuditTarget: MixinAuditTarget,
             autoArchiveAfterPublish: Boolean
         ) {
             val file = this.getConfigFile()
@@ -92,6 +99,7 @@ class AppConfiguration {
             json.addProperty("archive_directory", archiveDirectory.absoluteFile.normalize().absolutePath)
             json.addProperty("default_skip_tests", defaultSkipTests)
             json.addProperty("staging_conflict_strategy", stagingConflictStrategy.configValue)
+            json.addProperty("mixin_audit_target", mixinAuditTarget.configValue)
             json.addProperty("auto_archive_after_publish", autoArchiveAfterPublish)
             file.parentFile.mkdirs()
             Files.writeString(file.toPath(), GSON.toJson(json), StandardCharsets.UTF_8)
