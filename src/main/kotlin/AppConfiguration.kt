@@ -20,6 +20,16 @@ class AppConfiguration {
             return readConfig().get("token")?.asString ?: ""
         }
 
+        fun getGithubUsername(): String {
+            return this.readConfig().get("github_username")?.asString
+                ?.takeIf { it.isNotBlank() }
+                ?: "x-access-token"
+        }
+
+        fun getGithubToken(): String {
+            return this.readConfig().get("github_token")?.asString ?: ""
+        }
+
         fun getDefaultSelectionVersions(): List<String> {
             val array: JsonArray = readConfig().get("selection_versions").asJsonArray
             return array.asList().stream().map { it.asString }.toList()
@@ -44,6 +54,7 @@ class AppConfiguration {
             selectionVersions: List<String>,
             javaPaths: Map<String, Path>,
             javaDepends: Map<String, Int>,
+            githubUsername: String,
             stagingDirectory: File,
             archiveDirectory: File,
             defaultSkipTests: Boolean,
@@ -76,6 +87,7 @@ class AppConfiguration {
             val depends = JsonObject()
             javaDepends.forEach { (expression, version) -> depends.addProperty(expression, version) }
             json.add("java_depends", depends)
+            json.addProperty("github_username", githubUsername)
             json.addProperty("staging_directory", stagingDirectory.absoluteFile.normalize().absolutePath)
             json.addProperty("archive_directory", archiveDirectory.absoluteFile.normalize().absolutePath)
             json.addProperty("default_skip_tests", defaultSkipTests)

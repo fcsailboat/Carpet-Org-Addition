@@ -17,7 +17,11 @@ import javafx.util.Callback
 import org.eclipse.jgit.api.Git
 import util.countOutgoingCommits
 import util.listVersion
+import java.io.File
 import java.io.IOException
+import java.nio.charset.StandardCharsets
+import java.util.*
+import java.util.concurrent.TimeUnit
 
 class PushTab : SkeletonTab() {
     private val listView = WritableUniqueListView<String>()
@@ -132,33 +136,46 @@ class PushTab : SkeletonTab() {
     }
 
     private fun startPushTask() {
-        val list = this.listView.toList().stream().filter { it.isChecked() }.toList().reversed()
-        if (list.isEmpty()) {
+        val selected = this.listView.toList().stream().filter { it.isChecked() }.toList().reversed()
+        if (selected.isEmpty()) {
             this.logWarning("未选择任何分支！")
+            return
+        }
+        val list = selected.filter { (this.outgoingCommitCounts[it] ?: 1) != 0 }
+        val skipped = selected.filter { this.outgoingCommitCounts[it] == 0 }
+        if (list.isEmpty()) {
+            this.logWarning("所选分支均无传出提交，无需推送。")
             return
         }
         this.stateHolder.changeWorkState(WorkStatus.RUNNING)
         this.stateHolder.cancel = false
         this.clearMessage()
         this.logMessage("开始推送${list.size}个分支：${list.joinToString("、")}")
+        if (skipped.isNotEmpty()) {
+            this.logWarning("以下分支无传出提交，已跳过：${skipped.joinToString("、")}")
+        }
         val totals = list.size
         val task = object : Task<Unit>() {
             override fun call() {
                 updateProgress(0L, totals.toLong())
-                for ((index, version) in list.withIndex()) {
+                val workingDirectory = AppConfiguration.getDefaultWorkingDirectory()
+                val targets = this@PushTab.resolvePushTargets(workingDirectory, list)
+                for ((index, target) in targets.withIndex()) {
                     if (stateHolder.cancel) {
                         break
                     }
-                    updateMessage(version)
+                    updateMessage(target.branch)
                     logEmptyMessage()
                     logDividingLineLater()
-                    logMessageLater("正在推送分支：$version [${index + 1}/$totals]", scope = version)
-                    // TODO替换为实际推送
-                    Thread.sleep(3000L)
+                    logMessageLater(
+                        "正在推送分支：${target.branch} [${index + 1}/$totals]",
+                        scope = target.branch
+                    )
+                    this@PushTab.pushTarget(target, workingDirectory)
                     if (stateHolder.cancel) {
                         break
                     }
-                    logMessageLater("已推送分支：$version", LogLevel.SUCCESS, version)
+                    logMessageLater("已推送分支：${target.branch}", LogLevel.SUCCESS, target.branch)
                     updateProgress(index.toLong() + 1, totals.toLong())
                 }
             }
@@ -191,9 +208,157 @@ class PushTab : SkeletonTab() {
                 }
             } finally {
                 this.stateHolder.changeWorkState(WorkStatus.READY)
+                try {
+                    this.onFileChooserUpdate()
+                } catch (e: Exception) {
+                    Publisher.LOGGER.error("Cannot refresh push branches: ", e)
+                }
             }
         }
         Thread(task, "Push Worker").start()
+    }
+
+    private fun resolvePushTargets(workingDirectory: File, branches: List<String>): List<PushTarget> {
+        Git.open(workingDirectory).use { git ->
+            val remotes = git.remoteList().call()
+            val fallbackRemote = remotes.firstOrNull { it.name == "origin" }?.name
+                ?: remotes.firstOrNull()?.name
+                ?: throw IllegalStateException("仓库没有配置远程")
+            val config = git.repository.config
+            return branches.map { branch ->
+                val remote = config.getString("branch", branch, "remote")
+                    ?.takeIf { it.isNotBlank() && it != "." }
+                val merge = config.getString("branch", branch, "merge")
+                    ?.takeIf { it.isNotBlank() }
+                PushTarget(
+                    branch = branch,
+                    remote = remote ?: fallbackRemote,
+                    remoteRef = merge ?: "refs/heads/$branch",
+                    hasUpstream = remote != null && merge != null
+                )
+            }
+        }
+    }
+
+    private fun pushTarget(target: PushTarget, workingDirectory: File) {
+        val command = mutableListOf("git", "push", "--porcelain")
+        if (!target.hasUpstream) {
+            command.add("--set-upstream")
+        }
+        command.add(target.remote)
+        command.add("refs/heads/${target.branch}:${target.remoteRef}")
+        val builder = ProcessBuilder(command)
+            .directory(workingDirectory)
+            .redirectErrorStream(true)
+        builder.environment()["GIT_TERMINAL_PROMPT"] = "0"
+        val githubToken = AppConfiguration.getGithubToken().trim()
+        if (githubToken.isNotBlank()) {
+            val username = AppConfiguration.getGithubUsername().ifBlank { "x-access-token" }
+            val credentials = Base64.getEncoder().encodeToString(
+                "$username:$githubToken".toByteArray(StandardCharsets.UTF_8)
+            )
+            builder.environment()["GIT_CONFIG_COUNT"] = "1"
+            builder.environment()["GIT_CONFIG_KEY_0"] = "http.https://github.com/.extraHeader"
+            builder.environment()["GIT_CONFIG_VALUE_0"] = "Authorization: Basic $credentials"
+        }
+        val process = try {
+            builder.start()
+        } catch (e: IOException) {
+            throw IllegalStateException("无法启动git命令，请确认已安装Git并加入PATH", e)
+        }
+        val output = StringBuilder()
+        val reader = Thread({
+            try {
+                process.inputStream.bufferedReader(StandardCharsets.UTF_8).use { input ->
+                    while (true) {
+                        val line = input.readLine() ?: break
+                        output.appendLine(line)
+                        this.logMessageLater(line, scope = target.branch)
+                    }
+                }
+            } catch (e: IOException) {
+                Publisher.LOGGER.warn("Failed to read git push output: ", e)
+            }
+        }, "Git Push Output").apply {
+            this.isDaemon = true
+            this.start()
+        }
+        while (process.isAlive) {
+            if (this.stateHolder.cancel) {
+                process.destroy()
+                process.destroyForcibly()
+                break
+            }
+            try {
+                process.waitFor(200, TimeUnit.MILLISECONDS)
+            } catch (_: InterruptedException) {
+                process.destroyForcibly()
+                Thread.currentThread().interrupt()
+                break
+            }
+        }
+        try {
+            reader.join(2000)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+        if (this.stateHolder.cancel) {
+            return
+        }
+        val exitCode = try {
+            process.exitValue()
+        } catch (_: IllegalThreadStateException) {
+            -1
+        }
+        if (exitCode != 0) {
+            val rawDetail = output.toString().trim()
+            val detail = rawDetail.lowercase()
+            val message = when {
+                "could not read username" in detail ->
+                    "认证失败，请配置github_token"
+
+                "authentication failed" in detail ||
+                        "bad credentials" in detail ||
+                        "invalid username or password" in detail ->
+                    "认证失败，Token无效或无权限"
+
+                "could not resolve host" in detail ||
+                        "name or service not known" in detail ->
+                    "无法解析GitHub地址"
+
+                "timed out" in detail || "timeout" in detail ->
+                    "连接GitHub超时"
+
+                "connection was reset" in detail ||
+                        "connection reset" in detail ||
+                        "recv failure" in detail ->
+                    "连接被重置"
+
+                "connection refused" in detail ||
+                        "failed to connect" in detail ->
+                    "无法连接GitHub服务器"
+
+                "ssl" in detail || "certificate" in detail ->
+                    "HTTPS证书验证失败"
+
+                "non-fast-forward" in detail ||
+                        "rejected" in detail ->
+                    "推送被拒绝，远程分支有新提交"
+
+                "repository not found" in detail ->
+                    "远程仓库不存在或无权限"
+
+                "permission denied (publickey)" in detail ->
+                    "SSH认证失败"
+
+                "proxy" in detail ->
+                    "代理连接失败"
+
+                else -> "git push失败（退出码$exitCode）"
+            }
+            val original = if (rawDetail.isBlank()) "" else "；原文：$rawDetail"
+            throw IllegalStateException("$message$original")
+        }
     }
 
     override fun onFileChooserUpdate() {
@@ -242,6 +407,13 @@ class PushTab : SkeletonTab() {
     private fun String.isChecked(): Boolean {
         return checkStates[this]?.value ?: false
     }
+
+    private data class PushTarget(
+        val branch: String,
+        val remote: String,
+        val remoteRef: String,
+        val hasUpstream: Boolean
+    )
 
     private enum class WorkStatus {
         READY,

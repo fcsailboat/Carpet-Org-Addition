@@ -38,12 +38,20 @@ class SettingsDialog(private val owner: Window) {
             this.isEditable = false
             this.styleClass.add("settings-readonly-field")
         }
-        val tokenDisplay = TextField(maskToken(AppConfiguration.getToken())).apply {
+        val tokenDisplay = TextField(maskToken(AppConfiguration.getToken(), 16)).apply {
             this.isEditable = false
             this.styleClass.addAll("settings-readonly-field", "token-display")
             this.maxWidth = Double.MAX_VALUE
         }
         val selectionField = TextField(AppConfiguration.getDefaultSelectionVersions().joinToString(", "))
+        val githubUsernameField = TextField(AppConfiguration.getGithubUsername()).apply {
+            this.maxWidth = Double.MAX_VALUE
+        }
+        val githubTokenDisplay = TextField(maskToken(AppConfiguration.getGithubToken(), 12)).apply {
+            this.isEditable = false
+            this.styleClass.addAll("settings-readonly-field", "token-display")
+            this.maxWidth = Double.MAX_VALUE
+        }
 
         val javaRows = ArrayList<JavaPathRow>()
         val javaRowsBox = VBox(8.0)
@@ -238,14 +246,33 @@ class SettingsDialog(private val owner: Window) {
         HBox.setHgrow(tokenDisplay, Priority.ALWAYS)
         tokenBox.maxWidth = Double.MAX_VALUE
 
+        val editGithubConfigButton = Button("编辑")
+        editGithubConfigButton.tooltip = Tooltip("在配置文件中编辑")
+        editGithubConfigButton.setOnAction { openConfigFile() }
+        val githubTokenBox = HBox(8.0)
+        githubTokenBox.children.addAll(githubTokenDisplay, editGithubConfigButton)
+        HBox.setHgrow(githubTokenDisplay, Priority.ALWAYS)
+        githubTokenBox.maxWidth = Double.MAX_VALUE
+        val githubAuthBox = VBox(8.0)
+        githubAuthBox.children.addAll(
+            VBox(4.0, Label("用户名"), githubUsernameField),
+            VBox(4.0, Label("Token"), githubTokenBox)
+        )
+        githubAuthBox.maxWidth = Double.MAX_VALUE
+
         val generalPage = this.page(
             "常规",
             this.card("工作目录", "构建、合并和推送使用此目录。", workingDirectoryBox),
             this.card("默认勾选版本", "打开构建或合并页时默认勾选的版本。", selectionBox),
             this.card(
                 "配置文件",
-                "打开config.json查看或编辑完整配置；Token等未在设置窗口中直接编辑的内容可在这里修改，修改后需重启Publisher生效。",
+                "打开config.json查看或编辑完整配置；Modrinth Token、GitHub Token等未在设置窗口中直接编辑的内容可在这里修改，修改后需重启Publisher生效。",
                 openConfigButton
+            ),
+            this.card(
+                "Git认证",
+                "仅用于HTTPS推送；Token只读显示，修改请点击“编辑”打开config.json，修改后需重启Publisher生效；需具备仓库contents写权限。",
+                githubAuthBox
             )
         )
         val buildPage = this.page(
@@ -367,6 +394,7 @@ class SettingsDialog(private val owner: Window) {
             if (invalidVersion != null) {
                 return fail("默认勾选版本不合法：$invalidVersion")
             }
+            val githubUsername = githubUsernameField.text.trim().ifBlank { "x-access-token" }
             if (javaRows.isEmpty()) {
                 return fail("至少需要配置一个Java版本。")
             }
@@ -459,6 +487,7 @@ class SettingsDialog(private val owner: Window) {
                 selectionVersions,
                 paths,
                 javaDepends,
+                githubUsername,
                 stagingDirectory,
                 archiveDirectory,
                 defaultSkipTestsCheckBox.isSelected,
@@ -481,6 +510,7 @@ class SettingsDialog(private val owner: Window) {
                         data.selectionVersions,
                         data.javaPaths,
                         data.javaDepends,
+                        data.githubUsername,
                         data.stagingDirectory,
                         data.archiveDirectory,
                         data.defaultSkipTests,
@@ -570,11 +600,11 @@ class SettingsDialog(private val owner: Window) {
         return gaps
     }
 
-    private fun maskToken(token: String): String {
+    private fun maskToken(token: String, len: Int): String {
         if (token.isEmpty()) {
             return "未配置Token"
         }
-        val prefixLength = minOf(16, maxOf(0, token.length - 1))
+        val prefixLength = minOf(len, maxOf(0, token.length - 1))
         return token.take(prefixLength) + "*".repeat(token.length - prefixLength)
     }
 
@@ -638,6 +668,7 @@ class SettingsDialog(private val owner: Window) {
         val selectionVersions: List<String>,
         val javaPaths: Map<String, Path>,
         val javaDepends: Map<String, Int>,
+        val githubUsername: String,
         val stagingDirectory: File,
         val archiveDirectory: File,
         val defaultSkipTests: Boolean,

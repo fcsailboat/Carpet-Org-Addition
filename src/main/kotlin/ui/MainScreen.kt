@@ -129,7 +129,7 @@ class MainScreen : Application() {
             }
         }
         tabPane.tabClosingPolicy = TabPane.TabClosingPolicy.UNAVAILABLE
-        tabPane.tabDragPolicy = TabPane.TabDragPolicy.REORDER
+        tabPane.tabDragPolicy = TabPane.TabDragPolicy.FIXED
 
         val container = StackPane(tabPane)
         container.maxWidth = Double.MAX_VALUE
