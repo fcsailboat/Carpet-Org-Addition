@@ -36,8 +36,6 @@ class PublishTab : SkeletonTab() {
         this.stateHolder.addChangeListener {
             this.setProgressAnimationActive(it == WorkStatus.RUNNING)
         }
-        val files = AppConfiguration.getStaging().listFiles()?.asList() ?: listOf()
-        this.listView.addAll(files)
         Platform.runLater {
             this.setDividerPosition(0.42)
         }
@@ -386,20 +384,34 @@ class PublishTab : SkeletonTab() {
         this.listView.sorter = { o1, o2 ->
             this.getMetadata(o1).compareTo(this.getMetadata(o2))
         }
-        this.listView.setPlaceholder("暂无文件，可拖入.jar或点击“选择...”")
+        this.listView.setPlaceholder("暂无文件，可拖入.jar或点击“自动选择”")
         this.addListPanel("选择文件", this.listView, this.createFileListButtons())
     }
 
     private fun createFileListButtons(): HBox {
         val box = HBox(8.0)
         val clear = Button("清空")
+        val autoSelect = Button("自动选择")
         val selection = Button("选择...")
-        for (button in listOf(clear, selection)) {
+        for (button in listOf(clear, autoSelect, selection)) {
             button.maxWidth = Double.MAX_VALUE
             HBox.setHgrow(button, Priority.ALWAYS)
         }
+        autoSelect.tooltip = Tooltip("从暂存区选择全部.jar文件")
         clear.onAction = {
             this.listView.clear()
+        }
+        autoSelect.onAction = {
+            val files = AppConfiguration.getStaging().listFiles()
+                ?.filter { it.isFile && it.name.endsWith(".jar", ignoreCase = true) }
+                ?: listOf()
+            this.listView.clear()
+            if (files.isEmpty()) {
+                this.logWarning("暂存区没有就绪文件！")
+            } else {
+                this.listView.addAll(files)
+                this.logMessage("已自动选择${files.size}个就绪文件。")
+            }
         }
         selection.onAction = {
             val chooser = FileChooser().apply {
@@ -414,9 +426,10 @@ class PublishTab : SkeletonTab() {
         }
         this.stateHolder.addChangeListener {
             clear.isDisable = it != WorkStatus.READY
+            autoSelect.isDisable = it != WorkStatus.READY
             selection.isDisable = it != WorkStatus.READY
         }
-        box.children.addAll(clear, selection)
+        box.children.addAll(clear, autoSelect, selection)
         return box
     }
 
