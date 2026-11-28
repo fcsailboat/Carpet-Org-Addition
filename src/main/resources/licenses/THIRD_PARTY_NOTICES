@@ -20,3 +20,19 @@ project repository at https://github.com/fcsailboat/Carpet-Org-Addition
    License : MIT
    Text    : licenses/mixinextras/LICENSE
    Copyright: Copyright (c) 2022-present LlamaLad7
+
+--------------------------------------------------------------------------
+
+Development-only dependencies
+=============================
+
+The following components are used only during development. They are declared
+as "runtimeOnly" dependencies for the client/server and Mixin audit run
+configurations and are NOT bundled into the mod jar.
+
+3. Mixin Auditor
+   Version : 0.3.0-u
+   Project : https://github.com/Fallen-Breath/mixin-auditor
+   License : GNU Lesser General Public License v3.0 (LGPL-3.0)
+   Text    : https://www.gnu.org/licenses/lgpl-3.0.html
+   Copyright: Copyright (c) Fallen_Breath
