@@ -99,5 +99,12 @@ class JarUploader {
         private const val EFFECTIVE_RESPONSE = 200
         private val GSON: Gson = Gson()
         val versions: List<String> = AppConfiguration.getVersionSupport()
+
+        /**
+         * 提前触发版本列表的初始化，避免首次解析模组元数据时在JavaFX线程上读取缓存或联网。
+         */
+        fun ensureVersionsLoaded(): List<String> {
+            return versions
+        }
     }
 }

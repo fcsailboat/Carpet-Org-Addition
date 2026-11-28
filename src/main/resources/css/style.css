@@ -605,3 +605,27 @@
 Label:strikethrough > .text {
     -fx-strikethrough: true;
 }
+
+/* ---------- 加载遮罩 ---------- */
+.loading-overlay {
+    -fx-background-color: rgba(249, 249, 249, 0.86);
+}
+
+.loading-card {
+    -fx-background-color: #fbfbfb;
+    -fx-background-radius: 10;
+    -fx-border-color: #e0e0e0;
+    -fx-border-radius: 10;
+    -fx-padding: 22 30 22 30;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.16), 14, 0, 0, 4);
+}
+
+.loading-label {
+    -fx-text-fill: #1b1b1b;
+    -fx-font-size: 14px;
+}
+
+.loading-retry {
+    -fx-font-size: 12px;
+    -fx-padding: 5 14;
+}

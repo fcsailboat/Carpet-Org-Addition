@@ -1,6 +1,7 @@
 package ui
 
 import AppConfiguration
+import Publisher
 import javafx.application.Platform
 import javafx.concurrent.Task
 import javafx.concurrent.Worker
@@ -27,6 +28,8 @@ class PublishTab : SkeletonTab() {
     private val fileMetadataCaches = HashMap<File, Metadata>()
     private val stateHolder = WorkStateHolder(WorkStatus.READY)
     private val validators = ArrayList<() -> Boolean>()
+    private var versionSupportPrepared = false
+    private var versionSupportLoading = false
 
     init {
         this.addCurrentProceed()
@@ -38,6 +41,51 @@ class PublishTab : SkeletonTab() {
         }
         Platform.runLater {
             this.setDividerPosition(0.42)
+        }
+    }
+
+    fun prepare() {
+        if (this.versionSupportPrepared || this.versionSupportLoading) {
+            return
+        }
+        val cached = AppConfiguration.getFreshCachedVersionSupport()
+        if (!cached.isNullOrEmpty()) {
+            JarUploader.ensureVersionsLoaded()
+            this.versionSupportPrepared = true
+            return
+        }
+        this.loadVersionSupport()
+    }
+
+    private fun loadVersionSupport() {
+        if (this.versionSupportLoading) {
+            return
+        }
+        this.versionSupportLoading = true
+        this.showLoadingOverlay("正在加载版本支持列表...")
+        Thread({
+            try {
+                val versions = AppConfiguration.getVersionSupport()
+                JarUploader.ensureVersionsLoaded()
+                Platform.runLater {
+                    this.versionSupportLoading = false
+                    this.versionSupportPrepared = true
+                    this.hideLoadingOverlay()
+                    this.logSuccess("版本支持列表加载完成（${versions.size}个版本）")
+                }
+            } catch (e: Throwable) {
+                Publisher.LOGGER.error("Failed to load game versions: ", e)
+                Platform.runLater {
+                    this.versionSupportLoading = false
+                    this.showLoadingOverlayError("加载版本支持列表失败，请检查网络后重试") {
+                        this.loadVersionSupport()
+                    }
+                    this.logError("加载版本支持列表失败：${e.asString()}")
+                }
+            }
+        }, "Version Support Loader").apply {
+            this.isDaemon = true
+            this.start()
         }
     }
 
@@ -59,6 +107,10 @@ class PublishTab : SkeletonTab() {
         }
         this.stateHolder.addChangeValidator {
             if (it == WorkStatus.PENDING_CONFIRMATION) {
+                if (!this.versionSupportPrepared) {
+                    this.logWarning("版本支持列表尚未加载完成，请稍后重试！")
+                    return@addChangeValidator false
+                }
                 this.listView.removeIf { file ->
                     !file.isFile
                 }

@@ -58,9 +58,16 @@ class MainScreen : Application() {
         tabPane.styleClass.add("main-tab-pane")
         setVgrow(tabPane, Priority.ALWAYS)
         tabPane.tabs.add(Tab("构建", BuildTab()))
-        tabPane.tabs.add(Tab("发布", PublishTab()))
+        val publishTab = PublishTab()
+        val publishTabItem = Tab("发布", publishTab)
+        tabPane.tabs.add(publishTabItem)
         tabPane.tabs.add(Tab("合并分支", MergeBranchTab()))
         tabPane.tabs.add(Tab("推送", PushTab()))
+        tabPane.selectionModel.selectedItemProperty().addListener { _, _, selected ->
+            if (selected === publishTabItem) {
+                publishTab.prepare()
+            }
+        }
         tabPane.tabClosingPolicy = TabPane.TabClosingPolicy.UNAVAILABLE
         tabPane.tabDragPolicy = TabPane.TabDragPolicy.REORDER
         box.children.add(tabPane)

@@ -20,12 +20,14 @@ import javafx.scene.paint.CycleMethod
 import javafx.scene.paint.LinearGradient
 import javafx.scene.paint.Stop
 import javafx.scene.shape.Rectangle
+import javafx.scene.text.TextAlignment
 import javafx.stage.DirectoryChooser
 import javafx.util.Duration
 import java.text.DecimalFormat
 import java.time.LocalTime
 import kotlin.math.abs
 
+@Suppress("SameParameterValue")
 abstract class SkeletonTab : VBox() {
     protected val leftBox = VBox(8.0)
     protected val rightBox = VBox(8.0)
@@ -45,6 +47,11 @@ abstract class SkeletonTab : VBox() {
     private var elapsedStartNanos = 0L
     private val pathTooltip = Tooltip()
     private val logPanel = LogPanel()
+    private val contentStack = StackPane()
+    private val loadingOverlay = StackPane()
+    private val loadingLabel = Label()
+    private val loadingProgress = ProgressIndicator()
+    private val loadingRetryButton = Button("重试")
 
     init {
         this.leftBox.padding = Insets(12.0, 10.0, 12.0, 12.0)
@@ -53,8 +60,14 @@ abstract class SkeletonTab : VBox() {
         this.rightBox.styleClass.add("content-pane")
         this.splitPane.items.addAll(this.leftBox, this.rightBox)
         this.setDividerPosition(0.35)
-        setVgrow(this.splitPane, Priority.ALWAYS)
-        this.children.add(this.splitPane)
+        this.splitPane.maxWidth = Double.MAX_VALUE
+        this.splitPane.maxHeight = Double.MAX_VALUE
+        this.contentStack.children.add(this.splitPane)
+        this.contentStack.maxWidth = Double.MAX_VALUE
+        this.contentStack.maxHeight = Double.MAX_VALUE
+        setVgrow(this.contentStack, Priority.ALWAYS)
+        this.children.add(this.contentStack)
+        this.addLoadingOverlay()
         this.addMessagePanel()
     }
 
@@ -66,6 +79,66 @@ abstract class SkeletonTab : VBox() {
         pane.maxHeight = Double.MAX_VALUE
         this.rightBox.children.add(pane)
         setVgrow(pane, Priority.ALWAYS)
+    }
+
+    private fun addLoadingOverlay() {
+        this.loadingOverlay.styleClass.add("loading-overlay")
+        this.loadingOverlay.alignment = Pos.CENTER
+        this.loadingOverlay.isPickOnBounds = true
+        this.loadingOverlay.maxWidth = Double.MAX_VALUE
+        this.loadingOverlay.maxHeight = Double.MAX_VALUE
+        this.loadingOverlay.isVisible = false
+
+        this.loadingProgress.progress = -1.0
+        this.loadingProgress.prefWidth = 42.0
+        this.loadingProgress.prefHeight = 42.0
+        this.loadingProgress.maxWidth = 42.0
+        this.loadingProgress.maxHeight = 42.0
+
+        this.loadingLabel.styleClass.add("loading-label")
+        this.loadingLabel.isWrapText = true
+        this.loadingLabel.textAlignment = TextAlignment.CENTER
+        this.loadingLabel.maxWidth = 320.0
+
+        this.loadingRetryButton.styleClass.add("loading-retry")
+        this.loadingRetryButton.isVisible = false
+        this.loadingRetryButton.isManaged = false
+
+        val card = VBox(12.0)
+        card.styleClass.add("loading-card")
+        card.alignment = Pos.CENTER
+        card.maxWidth = USE_PREF_SIZE
+        card.maxHeight = USE_PREF_SIZE
+        card.children.addAll(this.loadingProgress, this.loadingLabel, this.loadingRetryButton)
+
+        this.loadingOverlay.children.add(card)
+        this.contentStack.children.add(this.loadingOverlay)
+    }
+
+    protected fun showLoadingOverlay(message: String) {
+        this.loadingLabel.text = message
+        this.loadingProgress.isVisible = true
+        this.loadingProgress.isManaged = true
+        this.loadingRetryButton.isVisible = false
+        this.loadingRetryButton.isManaged = false
+        this.loadingRetryButton.onAction = null
+        this.loadingOverlay.isVisible = true
+        this.loadingOverlay.toFront()
+    }
+
+    protected fun showLoadingOverlayError(message: String, retry: () -> Unit) {
+        this.loadingLabel.text = message
+        this.loadingProgress.isVisible = false
+        this.loadingProgress.isManaged = false
+        this.loadingRetryButton.isVisible = true
+        this.loadingRetryButton.isManaged = true
+        this.loadingRetryButton.onAction = { retry() }
+        this.loadingOverlay.isVisible = true
+        this.loadingOverlay.toFront()
+    }
+
+    protected fun hideLoadingOverlay() {
+        this.loadingOverlay.isVisible = false
     }
 
     protected fun addCurrentProceed() {

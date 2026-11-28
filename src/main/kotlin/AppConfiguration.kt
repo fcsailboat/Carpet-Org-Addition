@@ -66,10 +66,10 @@ class AppConfiguration {
 
         fun getJavaDependVersion(minecraftVersion: String): Int {
             val entries = this.readConfig().get("java_depends")?.asJsonObject?.entrySet() ?: setOf()
-            for (entry in entries) {
-                val predicate = this.parseJavaDependVersion(entry.key)
+            for ((key, value) in entries) {
+                val predicate = this.parseJavaDependVersion(key)
                 if (predicate(minecraftVersion)) {
-                    return entry.value.asJsonPrimitive.asInt
+                    return value.asJsonPrimitive.asInt
                 }
             }
             throw IllegalArgumentException(minecraftVersion)
@@ -94,21 +94,37 @@ class AppConfiguration {
             throw IllegalArgumentException("Unable to parse Java dependency versions: $expression")
         }
 
-        fun getVersionSupport(): List<String> {
+        fun getFreshCachedVersionSupport(): List<String>? {
             val file = File(this.getConfigDirectory(), "cache.json")
-            if (file.isFile()) {
-                val lines: List<String> = Files.readAllLines(file.toPath())
-                val builder = StringBuilder()
-                lines.forEach { builder.append(it) }
-                val json = GSON.fromJson(builder.toString(), JsonObject::class.java)
-                val timestamp = json.get("timestamp")?.asJsonPrimitive?.asLong ?: 0L
-                if (System.currentTimeMillis() - timestamp < (3600L * 1000)) {
-                    return json.get("versions").asJsonArray.toList().map { it.asString }.toList()
-                }
+            if (!file.isFile) {
+                return null
             }
+            return try {
+                val json = GSON.fromJson(
+                    Files.readString(file.toPath(), StandardCharsets.UTF_8),
+                    JsonObject::class.java
+                )
+                val timestamp = json.get("timestamp")?.asJsonPrimitive?.asLong ?: 0L
+                if (System.currentTimeMillis() - timestamp >= 3600L * 1000) {
+                    return null
+                }
+                json.getAsJsonArray("versions")?.map { it.asString }
+            } catch (e: Exception) {
+                Publisher.LOGGER.warn("Failed to read game version cache: ", e)
+                null
+            }
+        }
+
+        fun getVersionSupport(): List<String> {
+            val cached = this.getFreshCachedVersionSupport()
+            if (!cached.isNullOrEmpty()) {
+                return cached
+            }
+            val versions = this.listMinecraftVersions()
+            val file = File(this.getConfigDirectory(), "cache.json")
+            file.parentFile.mkdirs()
             val json = JsonObject()
             json.addProperty("timestamp", System.currentTimeMillis())
-            val versions = this.listMinecraftVersions()
             val array = JsonArray()
             versions.forEach { array.add(it) }
             json.add("versions", array)
@@ -120,11 +136,13 @@ class AppConfiguration {
             Publisher.LOGGER.info("Getting game version online")
             val url = URI.create("https://api.modrinth.com/v3/loader_field?loader_field=game_versions").toURL()
             val connection = url.openConnection()
+            connection.connectTimeout = 5000
+            connection.readTimeout = 10000
             val input = BufferedInputStream(connection.getInputStream())
             val result: String
             input.use {
                 val bytes = it.readAllBytes()
-                result = String(bytes)
+                result = String(bytes, StandardCharsets.UTF_8)
             }
             val array = GSON.fromJson(result, JsonArray::class.java)
             return array.asList().stream()
