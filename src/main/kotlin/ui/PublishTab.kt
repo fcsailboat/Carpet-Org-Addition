@@ -15,6 +15,7 @@ import javafx.scene.layout.Priority
 import javafx.stage.FileChooser
 import publish.JarUploader
 import publish.Metadata
+import util.archiveStagingFile
 import util.revealInFileManager
 import java.awt.image.BufferedImage
 import java.io.File
@@ -55,6 +56,10 @@ class PublishTab : SkeletonTab() {
             return
         }
         this.loadVersionSupport()
+    }
+
+    fun reloadStaging() {
+        this.listView.clear()
     }
 
     private fun loadVersionSupport() {
@@ -319,6 +324,7 @@ class PublishTab : SkeletonTab() {
                         if (this.stateHolder.cancel) {
                             this.logWarning("发布已停止！")
                         } else {
+                            this.archivePublishedFiles(mods.map { metadata -> metadata.file })
                             this.logSuccess("发布完成！")
                         }
                     }
@@ -336,6 +342,39 @@ class PublishTab : SkeletonTab() {
             }
         }
         Thread(task, "Publish Worker").start()
+    }
+
+    private fun archivePublishedFiles(files: List<File>) {
+        if (!AppConfiguration.isAutoArchiveAfterPublish()) {
+            return
+        }
+        val stagingRoot = AppConfiguration.getStaging().toPath()
+        val archiveRoot = AppConfiguration.getArchive().toPath()
+        if (stagingRoot == archiveRoot) {
+            this.logWarning("暂存区目录和归档目录相同，已跳过自动归档。")
+            return
+        }
+        val archived = ArrayList<File>()
+        for (file in files) {
+            if (!file.isFile) {
+                continue
+            }
+            if (!file.toPath().toAbsolutePath().normalize().startsWith(stagingRoot)) {
+                continue
+            }
+            try {
+                archiveStagingFile(file)
+                archived.add(file)
+            } catch (e: Exception) {
+                this.logWarning("归档失败：${file.name}，${e.message}")
+            }
+        }
+        for (file in archived) {
+            this.listView.remove(file)
+        }
+        if (archived.isNotEmpty()) {
+            this.logSuccess("已自动归档${archived.size}个暂存文件。")
+        }
     }
 
     private fun verify(): Boolean {

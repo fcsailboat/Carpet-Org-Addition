@@ -25,11 +25,30 @@ class AppConfiguration {
             return array.asList().stream().map { it.asString }.toList()
         }
 
+        fun getDefaultSkipTests(): Boolean {
+            return this.readConfig().get("default_skip_tests")?.asBoolean ?: false
+        }
+
+        fun getStagingConflictStrategy(): StagingConflictStrategy {
+            return StagingConflictStrategy.fromConfigValue(
+                this.readConfig().get("staging_conflict_strategy")?.asString
+            )
+        }
+
+        fun isAutoArchiveAfterPublish(): Boolean {
+            return this.readConfig().get("auto_archive_after_publish")?.asBoolean ?: false
+        }
+
         fun saveSettings(
             workingDirectory: File,
             selectionVersions: List<String>,
             javaPaths: Map<String, Path>,
-            javaDepends: Map<String, Int>
+            javaDepends: Map<String, Int>,
+            stagingDirectory: File,
+            archiveDirectory: File,
+            defaultSkipTests: Boolean,
+            stagingConflictStrategy: StagingConflictStrategy,
+            autoArchiveAfterPublish: Boolean
         ) {
             val file = this.getConfigFile()
             val json = if (file.isFile) {
@@ -57,6 +76,11 @@ class AppConfiguration {
             val depends = JsonObject()
             javaDepends.forEach { (expression, version) -> depends.addProperty(expression, version) }
             json.add("java_depends", depends)
+            json.addProperty("staging_directory", stagingDirectory.absoluteFile.normalize().absolutePath)
+            json.addProperty("archive_directory", archiveDirectory.absoluteFile.normalize().absolutePath)
+            json.addProperty("default_skip_tests", defaultSkipTests)
+            json.addProperty("staging_conflict_strategy", stagingConflictStrategy.configValue)
+            json.addProperty("auto_archive_after_publish", autoArchiveAfterPublish)
             file.parentFile.mkdirs()
             Files.writeString(file.toPath(), GSON.toJson(json), StandardCharsets.UTF_8)
             this.configJson = json
@@ -85,11 +109,21 @@ class AppConfiguration {
         }
 
         fun getStaging(): File {
-            return File(this.getPublisher(), "dist/staging")
+            return this.getConfiguredDirectory("staging_directory", File(this.getPublisher(), "dist/staging"))
         }
 
         fun getArchive(): File {
-            return File(this.getPublisher(), "dist/archive")
+            return this.getConfiguredDirectory("archive_directory", File(this.getPublisher(), "dist/archive"))
+        }
+
+        private fun getConfiguredDirectory(key: String, default: File): File {
+            val value = this.readConfig().get(key)?.asString
+            val directory = if (value.isNullOrBlank()) default else File(value)
+            val normalized = directory.absoluteFile.normalize()
+            if (!normalized.exists()) {
+                normalized.mkdirs()
+            }
+            return normalized
         }
 
         private fun getPublisher(): File {

@@ -50,8 +50,16 @@ class MainScreen : Application() {
         }
         val workingDirectory = AppConfiguration.getDefaultWorkingDirectory()
         val selectionVersions = AppConfiguration.getDefaultSelectionVersions()
+        val stagingDirectory = AppConfiguration.getStaging()
+        val defaultSkipTests = AppConfiguration.getDefaultSkipTests()
         if (!SettingsDialog(stage).showAndWait()) {
             return
+        }
+        if (defaultSkipTests != AppConfiguration.getDefaultSkipTests()) {
+            this.buildTab?.reloadSettings()
+        }
+        if (stagingDirectory.toPath() != AppConfiguration.getStaging().toPath()) {
+            this.publishTab?.reloadStaging()
         }
         val directoryChanged = workingDirectory != AppConfiguration.getDefaultWorkingDirectory()
         val selectionChanged = selectionVersions != AppConfiguration.getDefaultSelectionVersions()

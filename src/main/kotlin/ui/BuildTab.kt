@@ -1,6 +1,7 @@
 package ui
 
 import AppConfiguration
+import StagingConflictStrategy
 import javafx.application.Platform
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
@@ -22,7 +23,9 @@ class BuildTab : SkeletonTab() {
     private val listView = WritableUniqueListView<String>()
     private val checkStates = HashMap<String, BooleanProperty>()
     private val stateHolder = WorkStateHolder(WorkStatus.READY)
-    private val skipTests = CheckBox("跳过单元测试")
+    private val skipTests = CheckBox("跳过单元测试").apply {
+        this.isSelected = AppConfiguration.getDefaultSkipTests()
+    }
 
     init {
         this.addCurrentProceed()
@@ -201,6 +204,24 @@ class BuildTab : SkeletonTab() {
         if (files == null || files.isEmpty()) {
             return true
         }
+        when (AppConfiguration.getStagingConflictStrategy()) {
+            StagingConflictStrategy.ARCHIVE_STAGING_FILES -> {
+                if (AppConfiguration.getStaging().toPath() == AppConfiguration.getArchive().toPath()) {
+                    this.logError("暂存区目录和归档目录相同，无法自动归档。")
+                    return false
+                }
+                files.forEach { archiveStagingFile(it) }
+                this.logSuccess("已自动归档${files.size}个暂存文件。")
+                return true
+            }
+
+            StagingConflictStrategy.IGNORE_STAGING_FILES -> {
+                this.logMessage("已忽略暂存区文件。")
+                return true
+            }
+
+            StagingConflictStrategy.ASK_EVERY_TIME -> Unit
+        }
         val alert = Alert(Alert.AlertType.WARNING).apply {
             this.dialogPane = object : DialogPane() {
                 override fun createButtonBar(): Node {
@@ -243,6 +264,10 @@ class BuildTab : SkeletonTab() {
 
     fun isWorking(): Boolean {
         return this.stateHolder.workState != WorkStatus.READY
+    }
+
+    fun reloadSettings() {
+        this.skipTests.isSelected = AppConfiguration.getDefaultSkipTests()
     }
 
     private fun String.isChecked(): Boolean {

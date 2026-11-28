@@ -2,6 +2,7 @@ package ui
 
 import AppConfiguration
 import JavaDependRule
+import StagingConflictStrategy
 import javafx.collections.FXCollections
 import javafx.event.ActionEvent
 import javafx.geometry.Insets
@@ -14,6 +15,7 @@ import javafx.scene.layout.VBox
 import javafx.stage.DirectoryChooser
 import javafx.stage.Modality
 import javafx.stage.Window
+import javafx.util.StringConverter
 import meta.VersionFormats
 import publish.MinecraftVersion
 import java.awt.Desktop
@@ -157,6 +159,52 @@ class SettingsDialog(private val owner: Window) {
         HBox.setHgrow(workingDirectoryField, Priority.ALWAYS)
         workingDirectoryBox.maxWidth = Double.MAX_VALUE
 
+        val stagingDirectoryField = TextField(AppConfiguration.getStaging().absolutePath).apply {
+            this.isEditable = false
+            this.styleClass.add("settings-readonly-field")
+        }
+        val archiveDirectoryField = TextField(AppConfiguration.getArchive().absolutePath).apply {
+            this.isEditable = false
+            this.styleClass.add("settings-readonly-field")
+        }
+
+        fun directoryBox(field: TextField, title: String): HBox {
+            val browse = Button("浏览...")
+            browse.setOnAction {
+                this.chooseDirectory(field, title, dialogOwner())
+            }
+            val box = HBox(8.0)
+            box.children.addAll(field, browse)
+            HBox.setHgrow(field, Priority.ALWAYS)
+            box.maxWidth = Double.MAX_VALUE
+            return box
+        }
+
+        val stagingDirectoryBox = directoryBox(stagingDirectoryField, "选择暂存区目录")
+        val archiveDirectoryBox = directoryBox(archiveDirectoryField, "选择归档目录")
+
+        val defaultSkipTestsCheckBox = CheckBox("默认跳过单元测试").apply {
+            this.isSelected = AppConfiguration.getDefaultSkipTests()
+        }
+        val stagingConflictStrategyBox = ComboBox(
+            FXCollections.observableArrayList(StagingConflictStrategy.entries)
+        ).apply {
+            this.converter = object : StringConverter<StagingConflictStrategy>() {
+                override fun toString(strategy: StagingConflictStrategy?): String {
+                    return strategy?.displayName ?: ""
+                }
+
+                override fun fromString(string: String?): StagingConflictStrategy? {
+                    return StagingConflictStrategy.entries.firstOrNull { it.displayName == string }
+                }
+            }
+            this.value = AppConfiguration.getStagingConflictStrategy()
+            this.maxWidth = Double.MAX_VALUE
+        }
+        val autoArchiveAfterPublishCheckBox = CheckBox("发布成功后自动归档暂存区文件").apply {
+            this.isSelected = AppConfiguration.isAutoArchiveAfterPublish()
+        }
+
         val selectionHint = Label("多个版本用英文逗号分隔，例如26.1, 26.2")
         selectionHint.styleClass.add("settings-card-desc")
         val selectionBox = VBox(4.0)
@@ -199,12 +247,24 @@ class SettingsDialog(private val owner: Window) {
                 openConfigButton
             )
         )
+        val buildPage = this.page(
+            "构建",
+            this.card("构建选项", "构建页仍可临时修改是否跳过测试。", defaultSkipTestsCheckBox),
+            this.card("暂存区冲突", "构建前暂存区有文件时如何处理。", stagingConflictStrategyBox),
+            this.card("暂存区目录", "构建产物先写入此目录。", stagingDirectoryBox),
+            this.card("归档目录", "手动或自动归档的文件移动到这里。", archiveDirectoryBox)
+        )
         val publishPage = this.page(
             "发布",
             this.card(
                 "Modrinth Token",
                 "只读显示；修改请点击“编辑配置文件”，保存后需重启Publisher生效。",
                 tokenBox
+            ),
+            this.card(
+                "发布后处理",
+                "仅在整个发布成功后移动暂存区文件。",
+                autoArchiveAfterPublishCheckBox
             )
         )
         val environmentPage = this.page(
@@ -221,9 +281,9 @@ class SettingsDialog(private val owner: Window) {
         javaNote.isWrapText = true
         environmentPage.children.add(javaNote)
 
-        val pages = arrayOf(generalPage, publishPage, environmentPage)
+        val pages = arrayOf(generalPage, buildPage, publishPage, environmentPage)
         val nav: ListView<String> = ListView(
-            FXCollections.observableArrayList("常规", "发布", "环境")
+            FXCollections.observableArrayList("常规", "构建", "发布", "环境")
         )
         nav.styleClass.add("settings-nav")
         nav.prefWidth = 170.0
@@ -283,6 +343,17 @@ class SettingsDialog(private val owner: Window) {
             val workingDirectory = File(workingDirectoryField.text.trim())
             if (!workingDirectory.isDirectory) {
                 return fail("工作目录不存在：${workingDirectoryField.text}")
+            }
+            val stagingDirectory = File(stagingDirectoryField.text.trim()).absoluteFile.normalize()
+            if (!stagingDirectory.isDirectory) {
+                return fail("暂存区目录不存在：${stagingDirectoryField.text}")
+            }
+            val archiveDirectory = File(archiveDirectoryField.text.trim()).absoluteFile.normalize()
+            if (!archiveDirectory.isDirectory) {
+                return fail("归档目录不存在：${archiveDirectoryField.text}")
+            }
+            if (stagingDirectory.toPath() == archiveDirectory.toPath()) {
+                return fail("暂存区目录和归档目录不能相同。")
             }
             val selectionVersions = selectionField.text.split(",")
                 .map { it.trim() }
@@ -378,7 +449,19 @@ class SettingsDialog(private val owner: Window) {
                 }
             }
 
-            return SettingsData(workingDirectory, selectionVersions, paths, javaDepends)
+            val stagingConflictStrategy = stagingConflictStrategyBox.value
+                ?: StagingConflictStrategy.ASK_EVERY_TIME
+            return SettingsData(
+                workingDirectory,
+                selectionVersions,
+                paths,
+                javaDepends,
+                stagingDirectory,
+                archiveDirectory,
+                defaultSkipTestsCheckBox.isSelected,
+                stagingConflictStrategy,
+                autoArchiveAfterPublishCheckBox.isSelected
+            )
         }
 
         val saveType = ButtonType("保存", ButtonBar.ButtonData.OK_DONE)
@@ -394,7 +477,12 @@ class SettingsDialog(private val owner: Window) {
                         data.workingDirectory,
                         data.selectionVersions,
                         data.javaPaths,
-                        data.javaDepends
+                        data.javaDepends,
+                        data.stagingDirectory,
+                        data.archiveDirectory,
+                        data.defaultSkipTests,
+                        data.stagingConflictStrategy,
+                        data.autoArchiveAfterPublish
                     )
                 } catch (e: Exception) {
                     errorLabel.text = "保存失败：${e.message}"
@@ -546,6 +634,11 @@ class SettingsDialog(private val owner: Window) {
         val workingDirectory: File,
         val selectionVersions: List<String>,
         val javaPaths: Map<String, Path>,
-        val javaDepends: Map<String, Int>
+        val javaDepends: Map<String, Int>,
+        val stagingDirectory: File,
+        val archiveDirectory: File,
+        val defaultSkipTests: Boolean,
+        val stagingConflictStrategy: StagingConflictStrategy,
+        val autoArchiveAfterPublish: Boolean
     )
 }
