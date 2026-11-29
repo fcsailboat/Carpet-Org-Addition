@@ -292,8 +292,11 @@ class PublishTab : SkeletonTab() {
     private fun publish() {
         val mods = this.listView.toList().stream().map { this.getMetadata(it) }.toList()
         val totals = mods.size
+        val autoArchive = AppConfiguration.isAutoArchiveAfterPublish()
+        val stagingRoot = if (autoArchive) AppConfiguration.getStaging() else null
+        val archiveRoot = if (autoArchive) AppConfiguration.getArchive() else null
         val task = object : Task<Unit>() {
-            override fun call() {
+            override fun call() = AppConfiguration.withConfigSnapshot {
                 updateProgress(0L, totals.toLong())
                 for ((index, metadata) in mods.withIndex()) {
                     if (stateHolder.cancel) {
@@ -327,7 +330,12 @@ class PublishTab : SkeletonTab() {
                         if (this.stateHolder.cancel) {
                             this.logWarning("发布已停止！")
                         } else {
-                            this.archivePublishedFiles(mods.map { metadata -> metadata.file })
+                            this.archivePublishedFiles(
+                                mods.map { metadata -> metadata.file },
+                                autoArchive,
+                                stagingRoot,
+                                archiveRoot
+                            )
                             this.logSuccess("发布完成！")
                         }
                     }
@@ -347,13 +355,18 @@ class PublishTab : SkeletonTab() {
         Thread(task, "Publish Worker").start()
     }
 
-    private fun archivePublishedFiles(files: List<File>) {
-        if (!AppConfiguration.isAutoArchiveAfterPublish()) {
+    private fun archivePublishedFiles(
+        files: List<File>,
+        autoArchive: Boolean,
+        stagingRoot: File?,
+        archiveRoot: File?
+    ) {
+        if (!autoArchive || stagingRoot == null || archiveRoot == null) {
             return
         }
-        val stagingRoot = AppConfiguration.getStaging().toPath()
-        val archiveRoot = AppConfiguration.getArchive().toPath()
-        if (stagingRoot == archiveRoot) {
+        val stagingPath = stagingRoot.toPath()
+        val archivePath = archiveRoot.toPath()
+        if (stagingPath == archivePath) {
             this.logWarning("暂存区目录和归档目录相同，已跳过自动归档。")
             return
         }
@@ -362,11 +375,11 @@ class PublishTab : SkeletonTab() {
             if (!file.isFile) {
                 continue
             }
-            if (!file.toPath().toAbsolutePath().normalize().startsWith(stagingRoot)) {
+            if (!file.toPath().toAbsolutePath().normalize().startsWith(stagingPath)) {
                 continue
             }
             try {
-                archiveStagingFile(file)
+                archiveStagingFile(file, archiveRoot)
                 archived.add(file)
             } catch (e: Exception) {
                 this.logWarning("归档失败：${file.name}，${e.message}")
@@ -551,10 +564,6 @@ class PublishTab : SkeletonTab() {
         icon.paintIcon(null, graphics2D, 0, 0)
         graphics2D.dispose()
         return SwingFXUtils.toFXImage(image, null)
-    }
-
-    fun isWorking(): Boolean {
-        return this.stateHolder.workState != WorkStatus.READY
     }
 
     private enum class WorkStatus {

@@ -16,6 +16,17 @@ class AppConfiguration {
         private val GSON: Gson = GsonBuilder().setPrettyPrinting().create()
         private lateinit var configJson: JsonObject
 
+        private val configSnapshot = ScopedValue.newInstance<JsonObject>()
+
+        fun <T> withConfigSnapshot(block: () -> T): T {
+            val operation = ScopedValue.CallableOp<T, RuntimeException> { block() }
+            return ScopedValue.where(this.configSnapshot, this.copyConfig()).call(operation)
+        }
+
+        private fun copyConfig(): JsonObject {
+            return GSON.fromJson(GSON.toJson(this.readConfig()), JsonObject::class.java)
+        }
+
         fun getToken(): String {
             return readConfig().get("token")?.asString ?: ""
         }
@@ -274,6 +285,9 @@ class AppConfiguration {
         }
 
         private fun readConfig(): JsonObject {
+            if (this.configSnapshot.isBound()) {
+                return this.configSnapshot.get()
+            }
             if (this::configJson.isInitialized) {
                 return this.configJson
             }

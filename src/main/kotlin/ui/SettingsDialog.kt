@@ -336,10 +336,11 @@ class SettingsDialog(private val owner: Window) {
                 javaDependControls
             )
         )
-        val javaNote = Label("表达式支持：1.20.4-、1.20.5-1.21.11、26.1+。未覆盖的已知游戏版本会在保存时提示。")
-        javaNote.styleClass.add("settings-note")
-        javaNote.isWrapText = true
-        environmentPage.children.add(javaNote)
+
+        val liveNote = Label("任务运行期间修改的设置只对新任务生效，当前任务继续使用启动时的配置。")
+        liveNote.styleClass.add("settings-note")
+        liveNote.isWrapText = true
+        generalPage.children.add(liveNote)
 
         val pages = arrayOf(generalPage, buildPage, mergePage, publishPage, environmentPage)
         val nav: ListView<String> = ListView(

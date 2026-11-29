@@ -233,6 +233,7 @@ class BuildTab : SkeletonTab() {
         val skipTests = this.skipTests.isSelected
         val task = object : Task<Unit>() {
             override fun call() {
+                AppConfiguration.withConfigSnapshot {
                 updateProgress(0L, totals.toLong())
                 val workingDirectory = AppConfiguration.getDefaultWorkingDirectory()
                 if (operation.isBuild) {
@@ -254,7 +255,7 @@ class BuildTab : SkeletonTab() {
                             updateProgress(index.toLong() + 1, totals.toLong())
                         }
                     }
-                    return
+                    return@withConfigSnapshot
                 }
                 val originalBranch = try {
                     Git.open(workingDirectory).use { it.repository.branch }
@@ -300,6 +301,7 @@ class BuildTab : SkeletonTab() {
                             this@BuildTab.restoreBranch(workingDirectory, originalBranch)
                         }
                     }
+                }
                 }
             }
         }
@@ -475,10 +477,6 @@ class BuildTab : SkeletonTab() {
                 false
             }
         }
-    }
-
-    fun isWorking(): Boolean {
-        return this.stateHolder.workState != WorkStatus.READY
     }
 
     fun reloadSettings() {

@@ -6,7 +6,10 @@ import javafx.application.Application
 import javafx.geometry.Insets
 import javafx.geometry.Pos
 import javafx.scene.Scene
-import javafx.scene.control.*
+import javafx.scene.control.Button
+import javafx.scene.control.Tab
+import javafx.scene.control.TabPane
+import javafx.scene.control.Tooltip
 import javafx.scene.image.Image
 import javafx.scene.layout.Priority
 import javafx.scene.layout.StackPane
@@ -39,16 +42,6 @@ class MainScreen : Application() {
     }
 
     private fun openSettings(stage: Stage) {
-        if (this.hasRunningTask()) {
-            val alert = Alert(Alert.AlertType.INFORMATION)
-            alert.title = "暂不能修改设置"
-            alert.headerText = "有任务正在运行"
-            alert.contentText = "请先停止当前构建、合并或发布任务，再修改设置。"
-            alert.initOwner(stage)
-            DialogStyler.apply(alert)
-            alert.showAndWait()
-            return
-        }
         val workingDirectory = AppConfiguration.getDefaultWorkingDirectory()
         val selectionVersions = AppConfiguration.getDefaultSelectionVersions()
         val stagingDirectory = AppConfiguration.getStaging()
@@ -69,13 +62,6 @@ class MainScreen : Application() {
             this.mergeTab?.reloadBranches()
             this.pushTab?.reloadBranches()
         }
-    }
-
-    private fun hasRunningTask(): Boolean {
-        return this.buildTab?.isWorking() == true ||
-                this.mergeTab?.isWorking() == true ||
-                this.pushTab?.isWorking() == true ||
-                this.publishTab?.isWorking() == true
     }
 
     private fun loadIcons(stage: Stage) {

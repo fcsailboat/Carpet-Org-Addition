@@ -143,7 +143,7 @@ class MergeBranchTab : SkeletonTab() {
         val branches = this.getCheckedBranches()
         val totals = branches.size
         val task = object : Task<Unit>() {
-            override fun call() {
+            override fun call() = AppConfiguration.withConfigSnapshot {
                 updateProgress(0L, totals.toLong())
                 for (index in 1 until totals) {
                     if (stateHolder.cancel) {
@@ -328,10 +328,6 @@ class MergeBranchTab : SkeletonTab() {
             return MinecraftVersion(o1.name).compareTo(MinecraftVersion(o2.name))
         }
         return 0
-    }
-
-    fun isWorking(): Boolean {
-        return this.stateHolder.workState != WorkStatus.READY
     }
 
     private fun Branch.isChecked(): Boolean {

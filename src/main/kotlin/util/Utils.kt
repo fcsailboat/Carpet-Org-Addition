@@ -107,7 +107,11 @@ fun copyOrReplaceFile(from: Path, to: Path) {
 }
 
 fun archiveStagingFile(file: File) {
-    moveOrReplaceFile(file.toPath(), AppConfiguration.getArchive().toPath().resolve(file.name))
+    archiveStagingFile(file, AppConfiguration.getArchive())
+}
+
+fun archiveStagingFile(file: File, archiveDirectory: File) {
+    moveOrReplaceFile(file.toPath(), archiveDirectory.toPath().resolve(file.name))
 }
 
 private fun fileEquivalent(path1: Path, path2: Path): Boolean {

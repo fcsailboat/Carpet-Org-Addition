@@ -156,7 +156,7 @@ class PushTab : SkeletonTab() {
         }
         val totals = list.size
         val task = object : Task<Unit>() {
-            override fun call() {
+            override fun call() = AppConfiguration.withConfigSnapshot {
                 updateProgress(0L, totals.toLong())
                 val workingDirectory = AppConfiguration.getDefaultWorkingDirectory()
                 val targets = this@PushTab.resolvePushTargets(workingDirectory, list)
@@ -398,10 +398,6 @@ class PushTab : SkeletonTab() {
         } else {
             this.logMessage("已自动勾选${branches.size}个有传出提交的分支：${branches.joinToString("、")}")
         }
-    }
-
-    fun isWorking(): Boolean {
-        return this.stateHolder.workState != WorkStatus.READY
     }
 
     private fun String.isChecked(): Boolean {
