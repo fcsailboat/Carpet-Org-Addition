@@ -31,6 +31,7 @@ class PublishTab : SkeletonTab() {
     private val validators = ArrayList<() -> Boolean>()
     private var versionSupportPrepared = false
     private var versionSupportLoading = false
+    private var reloadPending = false
 
     init {
         this.addCurrentProceed()
@@ -59,6 +60,10 @@ class PublishTab : SkeletonTab() {
     }
 
     fun reloadStaging() {
+        if (this.stateHolder.workState != WorkStatus.READY) {
+            this.reloadPending = true
+            return
+        }
         this.listView.clear()
     }
 
@@ -290,7 +295,7 @@ class PublishTab : SkeletonTab() {
     }
 
     private fun publish() {
-        val mods = this.listView.toList().stream().map { this.getMetadata(it) }.toList()
+        val mods = this.listView.toList().map { this.getMetadata(it) }
         val totals = mods.size
         val autoArchive = AppConfiguration.isAutoArchiveAfterPublish()
         val stagingRoot = if (autoArchive) AppConfiguration.getStaging() else null
@@ -350,9 +355,13 @@ class PublishTab : SkeletonTab() {
                 }
             } finally {
                 this.stateHolder.changeWorkState(WorkStatus.READY)
+                if (this.reloadPending) {
+                    this.reloadPending = false
+                    this.listView.clear()
+                }
             }
         }
-        Thread(task, "Publish Worker").start()
+        this.startWorker(task, "Publish Worker")
     }
 
     private fun archivePublishedFiles(
@@ -544,6 +553,14 @@ class PublishTab : SkeletonTab() {
         }
         box.children.addAll(clear, autoSelect, selection)
         return box
+    }
+
+    fun requestStop() {
+        if (this.stateHolder.workState == WorkStatus.RUNNING) {
+            this.stateHolder.changeWorkState(WorkStatus.STOPPING)
+        } else {
+            this.stateHolder.cancel = true
+        }
     }
 
     private fun getFileIcon(file: File): ImageView {

@@ -9,7 +9,7 @@ import org.eclipse.jgit.lib.Ref
 
 class Branch {
     private val git: Git
-    private var ref: () -> Ref
+    private val ref: () -> Ref
     val name: String
 
     private constructor(git: Git, refName: String) {
@@ -19,12 +19,16 @@ class Branch {
     }
 
     private fun isValidBranch(): Boolean {
-        return VersionFormats.parse(this.name) != VersionFormats.INVALID
+        return VersionFormats.isValid(this.name)
     }
 
     fun acceptMerge(other: Branch, logger: (String) -> Unit): Boolean {
         if (this.name == other.name) {
             throw IllegalArgumentException("分支不应与自身合并")
+        }
+        val status = this.git.status().call()
+        if (status.uncommittedChanges.isNotEmpty()) {
+            throw IllegalStateException("工作区存在未提交修改，无法安全合并")
         }
         logger("切换到${this.name}分支")
         try {
@@ -108,11 +112,9 @@ class Branch {
             return try {
                 git.branchList()
                     .call()
-                    .stream()
                     .filter { it.name.startsWith("refs/heads/") }
                     .map { Branch(git, it.name) }
                     .filter { it.isValidBranch() }
-                    .toList()
             } catch (_: RepositoryNotFoundException) {
                 listOf()
             }

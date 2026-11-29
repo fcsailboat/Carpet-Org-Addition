@@ -58,7 +58,7 @@ class Metadata {
     }
 
     private fun allDependGameVersions(): List<String> {
-        return JarUploader.versions.stream().filter { this.match(it) }.toList().reversed()
+        return JarUploader.versions.filter { this.match(it) }.reversed()
     }
 
     private fun match(version: String): Boolean {

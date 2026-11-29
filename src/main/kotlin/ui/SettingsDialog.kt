@@ -1,6 +1,7 @@
 package ui
 
 import AppConfiguration
+import AppSettings
 import JavaDependRule
 import MixinAuditTarget
 import StagingConflictStrategy
@@ -394,14 +395,14 @@ class SettingsDialog(private val owner: Window) {
             dialog.dialogPane.stylesheets.add(it.toExternalForm())
         }
 
-        fun fail(message: String): SettingsData? {
+        fun fail(message: String): AppSettings? {
             errorLabel.text = message
             errorLabel.isVisible = true
             errorLabel.isManaged = true
             return null
         }
 
-        fun collect(): SettingsData? {
+        fun collect(): AppSettings? {
             val workingDirectory = File(workingDirectoryField.text.trim())
             if (!workingDirectory.isDirectory) {
                 return fail("工作目录不存在：${workingDirectoryField.text}")
@@ -422,7 +423,7 @@ class SettingsDialog(private val owner: Window) {
                 .filter { it.isNotEmpty() }
                 .distinct()
             val invalidVersion = selectionVersions.firstOrNull {
-                VersionFormats.parse(it) == VersionFormats.INVALID
+                !VersionFormats.isValid(it)
             }
             if (invalidVersion != null) {
                 return fail("默认勾选版本不合法：$invalidVersion")
@@ -517,19 +518,19 @@ class SettingsDialog(private val owner: Window) {
                 ?: StagingConflictStrategy.ASK_EVERY_TIME
             val mixinAuditTarget = mixinAuditTargetBox.value
                 ?: MixinAuditTarget.CLIENT
-            return SettingsData(
-                workingDirectory,
-                selectionVersions,
-                paths,
-                javaDepends,
-                githubUsername,
-                stagingDirectory,
-                archiveDirectory,
-                defaultSkipTestsCheckBox.isSelected,
-                stagingConflictStrategy,
-                mixinAuditTarget,
-                autoArchiveAfterPublishCheckBox.isSelected,
-                restoreBranchAfterTestCheckBox.isSelected
+            return AppSettings(
+                workingDirectory = workingDirectory,
+                selectionVersions = selectionVersions,
+                javaPaths = paths,
+                javaDepends = javaDepends,
+                githubUsername = githubUsername,
+                stagingDirectory = stagingDirectory,
+                archiveDirectory = archiveDirectory,
+                defaultSkipTests = defaultSkipTestsCheckBox.isSelected,
+                stagingConflictStrategy = stagingConflictStrategy,
+                mixinAuditTarget = mixinAuditTarget,
+                autoArchiveAfterPublish = autoArchiveAfterPublishCheckBox.isSelected,
+                restoreBranchAfterTest = restoreBranchAfterTestCheckBox.isSelected
             )
         }
 
@@ -542,20 +543,7 @@ class SettingsDialog(private val owner: Window) {
                 event.consume()
             } else {
                 try {
-                    AppConfiguration.saveSettings(
-                        data.workingDirectory,
-                        data.selectionVersions,
-                        data.javaPaths,
-                        data.javaDepends,
-                        data.githubUsername,
-                        data.stagingDirectory,
-                        data.archiveDirectory,
-                        data.defaultSkipTests,
-                        data.stagingConflictStrategy,
-                        data.mixinAuditTarget,
-                        data.autoArchiveAfterPublish,
-                        data.restoreBranchAfterTest
-                    )
+                    AppConfiguration.saveSettings(data)
                 } catch (e: Exception) {
                     errorLabel.text = "保存失败：${e.message}"
                     errorLabel.isVisible = true
@@ -572,7 +560,7 @@ class SettingsDialog(private val owner: Window) {
         dialog.setResultConverter { buttonType ->
             if (buttonType == saveType) true else null
         }
-        return dialog.showAndWait().orElse(false)!!
+        return dialog.showAndWait().orElse(false) ?: false
     }
 
     private fun compareRules(left: JavaDependRule, right: JavaDependRule): Int {
@@ -702,18 +690,4 @@ class SettingsDialog(private val owner: Window) {
         val row: HBox
     )
 
-    private data class SettingsData(
-        val workingDirectory: File,
-        val selectionVersions: List<String>,
-        val javaPaths: Map<String, Path>,
-        val javaDepends: Map<String, Int>,
-        val githubUsername: String,
-        val stagingDirectory: File,
-        val archiveDirectory: File,
-        val defaultSkipTests: Boolean,
-        val stagingConflictStrategy: StagingConflictStrategy,
-        val mixinAuditTarget: MixinAuditTarget,
-        val autoArchiveAfterPublish: Boolean,
-        val restoreBranchAfterTest: Boolean
-    )
 }

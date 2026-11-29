@@ -38,6 +38,10 @@ class MainScreen : Application() {
     }
 
     override fun stop() {
+        this.buildTab?.requestStop()
+        this.mergeTab?.requestStop()
+        this.pushTab?.requestStop()
+        this.publishTab?.requestStop()
         this.mergeTab?.close()
     }
 

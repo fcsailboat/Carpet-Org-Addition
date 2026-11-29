@@ -27,6 +27,7 @@ class PushTab : SkeletonTab() {
     private val listView = WritableUniqueListView<String>()
     private val checkStates = HashMap<String, BooleanProperty>()
     private val outgoingCommitCounts = HashMap<String, Int?>()
+    private var reloadPending = false
     private val stateHolder = WorkStateHolder(WorkStatus.READY)
 
     init {
@@ -136,7 +137,7 @@ class PushTab : SkeletonTab() {
     }
 
     private fun startPushTask() {
-        val selected = this.listView.toList().stream().filter { it.isChecked() }.toList().reversed()
+        val selected = this.listView.toList().filter { it.isChecked() }.reversed()
         if (selected.isEmpty()) {
             this.logWarning("未选择任何分支！")
             return
@@ -215,7 +216,7 @@ class PushTab : SkeletonTab() {
                 }
             }
         }
-        Thread(task, "Push Worker").start()
+        this.startWorker(task, "Push Worker")
     }
 
     private fun resolvePushTargets(workingDirectory: File, branches: List<String>): List<PushTarget> {
@@ -266,7 +267,7 @@ class PushTab : SkeletonTab() {
         } catch (e: IOException) {
             throw IllegalStateException("无法启动git命令，请确认已安装Git并加入PATH", e)
         }
-        val output = StringBuilder()
+        val output = StringBuffer()
         val reader = Thread({
             try {
                 process.inputStream.bufferedReader(StandardCharsets.UTF_8).use { input ->
@@ -362,6 +363,11 @@ class PushTab : SkeletonTab() {
     }
 
     override fun onFileChooserUpdate() {
+        if (this.stateHolder.workState != WorkStatus.READY) {
+            this.reloadPending = true
+            return
+        }
+        this.reloadPending = false
         val workingDirectory = AppConfiguration.getDefaultWorkingDirectory()
         val versions = listVersion(workingDirectory.toPath())
         this.checkStates.clear()
@@ -397,6 +403,14 @@ class PushTab : SkeletonTab() {
             this.logMessage("未检测到有传出提交的分支")
         } else {
             this.logMessage("已自动勾选${branches.size}个有传出提交的分支：${branches.joinToString("、")}")
+        }
+    }
+
+    fun requestStop() {
+        if (this.stateHolder.workState == WorkStatus.RUNNING) {
+            this.stateHolder.changeWorkState(WorkStatus.STOPPING)
+        } else {
+            this.stateHolder.cancel = true
         }
     }
 

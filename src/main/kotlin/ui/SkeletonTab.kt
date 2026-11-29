@@ -429,6 +429,12 @@ abstract class SkeletonTab : VBox() {
         }
     }
 
+    protected fun startWorker(task: Task<*>, name: String) {
+        Thread(task, name).apply {
+            this.isDaemon = true
+        }.start()
+    }
+
     protected fun Task<Unit>.addFinishedListener(listener: (Worker.State) -> Unit) {
         this.stateProperty().addListener { _, _, newValue ->
             when (newValue) {

@@ -43,7 +43,7 @@ class AppConfiguration {
 
         fun getDefaultSelectionVersions(): List<String> {
             val array: JsonArray = readConfig().get("selection_versions").asJsonArray
-            return array.asList().stream().map { it.asString }.toList()
+            return array.map { it.asString }
         }
 
         fun getDefaultSkipTests(): Boolean {
@@ -70,20 +70,7 @@ class AppConfiguration {
             return this.readConfig().get("restore_branch_after_test")?.asBoolean ?: true
         }
 
-        fun saveSettings(
-            workingDirectory: File,
-            selectionVersions: List<String>,
-            javaPaths: Map<String, Path>,
-            javaDepends: Map<String, Int>,
-            githubUsername: String,
-            stagingDirectory: File,
-            archiveDirectory: File,
-            defaultSkipTests: Boolean,
-            stagingConflictStrategy: StagingConflictStrategy,
-            mixinAuditTarget: MixinAuditTarget,
-            autoArchiveAfterPublish: Boolean,
-            restoreBranchAfterTest: Boolean
-        ) {
+        fun saveSettings(settings: AppSettings) {
             val file = this.getConfigFile()
             val json = if (file.isFile) {
                 try {
@@ -98,26 +85,37 @@ class AppConfiguration {
             } else {
                 this.readConfig()
             }
-            json.addProperty("working_directory", workingDirectory.absoluteFile.normalize().absolutePath)
+            json.addProperty(
+                "working_directory",
+                settings.workingDirectory.absoluteFile.normalize().absolutePath
+            )
             val array = JsonArray()
-            selectionVersions.forEach { array.add(it) }
+            settings.selectionVersions.forEach { array.add(it) }
             json.add("selection_versions", array)
             val paths = JsonObject()
-            javaPaths.forEach { (key, path) ->
+            settings.javaPaths.forEach { (key, path) ->
                 paths.addProperty(key, path.toAbsolutePath().normalize().absolutePathString())
             }
             json.add("java_paths", paths)
             val depends = JsonObject()
-            javaDepends.forEach { (expression, version) -> depends.addProperty(expression, version) }
+            settings.javaDepends.forEach { (expression, version) ->
+                depends.addProperty(expression, version)
+            }
             json.add("java_depends", depends)
-            json.addProperty("github_username", githubUsername)
-            json.addProperty("staging_directory", stagingDirectory.absoluteFile.normalize().absolutePath)
-            json.addProperty("archive_directory", archiveDirectory.absoluteFile.normalize().absolutePath)
-            json.addProperty("default_skip_tests", defaultSkipTests)
-            json.addProperty("staging_conflict_strategy", stagingConflictStrategy.configValue)
-            json.addProperty("mixin_audit_target", mixinAuditTarget.configValue)
-            json.addProperty("auto_archive_after_publish", autoArchiveAfterPublish)
-            json.addProperty("restore_branch_after_test", restoreBranchAfterTest)
+            json.addProperty("github_username", settings.githubUsername)
+            json.addProperty(
+                "staging_directory",
+                settings.stagingDirectory.absoluteFile.normalize().absolutePath
+            )
+            json.addProperty(
+                "archive_directory",
+                settings.archiveDirectory.absoluteFile.normalize().absolutePath
+            )
+            json.addProperty("default_skip_tests", settings.defaultSkipTests)
+            json.addProperty("staging_conflict_strategy", settings.stagingConflictStrategy.configValue)
+            json.addProperty("mixin_audit_target", settings.mixinAuditTarget.configValue)
+            json.addProperty("auto_archive_after_publish", settings.autoArchiveAfterPublish)
+            json.addProperty("restore_branch_after_test", settings.restoreBranchAfterTest)
             file.parentFile.mkdirs()
             Files.writeString(file.toPath(), GSON.toJson(json), StandardCharsets.UTF_8)
             this.configJson = json
@@ -271,17 +269,11 @@ class AppConfiguration {
             connection.connectTimeout = 5000
             connection.readTimeout = 10000
             val input = BufferedInputStream(connection.getInputStream())
-            val result: String
-            input.use {
-                val bytes = it.readAllBytes()
-                result = String(bytes, StandardCharsets.UTF_8)
+            val result = input.use {
+                String(it.readAllBytes(), StandardCharsets.UTF_8)
             }
             val array = GSON.fromJson(result, JsonArray::class.java)
-            return array.asList().stream()
-                .map { it.asJsonObject }
-                .map { it.get("value") }
-                .map { it.asString }
-                .toList()
+            return array.map { it.asJsonObject.get("value").asString }
         }
 
         private fun readConfig(): JsonObject {

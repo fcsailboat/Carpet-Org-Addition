@@ -14,14 +14,16 @@ import javafx.scene.layout.VBox
 import org.eclipse.jgit.api.Git
 import publish.Branch
 import publish.MinecraftVersion
-import util.startChildProcess
+import util.GradleTaskRunner
 import java.io.IOException
+import java.nio.file.Path
 import kotlin.jvm.optionals.getOrNull
 
 class MergeBranchTab : SkeletonTab() {
     private val listView = WritableUniqueListView<Branch>()
     private val checkStates = HashMap<Branch, BooleanProperty>()
     private var git: Git? = null
+    private var reloadPending = false
     private val stateHolder = WorkStateHolder(WorkStatus.READY)
     private val runOptionGroup = ToggleGroup()
     private val mixinAudit = RadioButton("Mixin审查")
@@ -183,19 +185,19 @@ class MergeBranchTab : SkeletonTab() {
                         val auditExitCode = this@MergeBranchTab.runGradleTask(
                             auditTarget.auditTask,
                             current.name
-                        )
+                        ) ?: break
                         if (auditExitCode != 0) {
                             throw IllegalStateException("Mixin审查失败，退出码：$auditExitCode")
                         }
                     } else if (this@MergeBranchTab.runClient.isSelected) {
                         logMessageLater("正在启动客户端", scope = current.name)
-                        val exitCode = this@MergeBranchTab.runGradleTask("runClient", current.name)
+                        val exitCode = this@MergeBranchTab.runGradleTask("runClient", current.name) ?: break
                         if (exitCode != 0) {
                             throw IllegalStateException("客户端异常终止，退出码：$exitCode")
                         }
                     } else if (this@MergeBranchTab.runServer.isSelected) {
                         logMessageLater("正在启动服务端", scope = current.name)
-                        val exitCode = this@MergeBranchTab.runGradleTask("runServer", current.name)
+                        val exitCode = this@MergeBranchTab.runGradleTask("runServer", current.name) ?: break
                         if (exitCode != 0) {
                             throw IllegalStateException("服务端异常终止，退出码：$exitCode")
                         }
@@ -232,40 +234,36 @@ class MergeBranchTab : SkeletonTab() {
                 }
             } finally {
                 this.stateHolder.changeWorkState(WorkStatus.READY)
+                if (this.reloadPending) {
+                    this.reloadPending = false
+                    this.onFileChooserUpdate()
+                }
             }
         }
-        Thread(task, "Merge Branch Worker").start()
+        this.startWorker(task, "Merge Branch Worker")
     }
 
     private fun hasGradleTask(task: String, branch: String): Boolean {
-        val directory = AppConfiguration.getDefaultWorkingDirectory()
-        val javaVersion = AppConfiguration.getJavaDependVersion(branch)
-        val javaPath = AppConfiguration.getJavaPath(javaVersion)
-        val process = try {
-            startChildProcess(
-                listOf("gradlew", "-q", "help", "--task", task),
-                directory,
-                javaPath
-            )
-        } catch (e: Exception) {
-            Publisher.LOGGER.warn("Cannot check Gradle task: $task", e)
-            return false
-        }
-        return process.waitFor() == 0
+        return GradleTaskRunner.exists(
+            AppConfiguration.getDefaultWorkingDirectory(),
+            this.javaPath(branch),
+            task
+        )
     }
 
-    private fun runGradleTask(task: String, branch: String): Int {
-        val directory = AppConfiguration.getDefaultWorkingDirectory()
+    private fun runGradleTask(task: String, branch: String): Int? {
+        return GradleTaskRunner.run(
+            workingDirectory = AppConfiguration.getDefaultWorkingDirectory(),
+            javaPath = this.javaPath(branch),
+            task = task,
+            logger = { line -> this.logMessageLater(line, scope = branch) },
+            isCancelled = { this.stateHolder.cancel }
+        )
+    }
+
+    private fun javaPath(branch: String): Path {
         val javaVersion = AppConfiguration.getJavaDependVersion(branch)
-        val javaPath = AppConfiguration.getJavaPath(javaVersion)
-        val process = startChildProcess(listOf("gradlew", task), directory, javaPath) { line ->
-            logMessageLater(line, scope = branch)
-        }
-        val exitCode = process.waitFor()
-        if (exitCode == 0) {
-            logMessageLater("完成", scope = branch)
-        }
-        return exitCode
+        return AppConfiguration.getJavaPath(javaVersion)
     }
 
     private fun isOrdered(): Boolean {
@@ -281,7 +279,7 @@ class MergeBranchTab : SkeletonTab() {
     }
 
     private fun getCheckedBranches(): List<Branch> =
-        this.listView.toList().stream().filter { branch -> branch.isChecked() }.toList()
+        this.listView.toList().filter { branch -> branch.isChecked() }
 
     private fun addBranchList() {
         this.listView.sorter = { o1, o2 ->
@@ -295,7 +293,7 @@ class MergeBranchTab : SkeletonTab() {
         }
         this.listView.cellFactory = {
             SortableListCell(this.checkStates, { it.name }, {
-                this.checkStates.entries.stream().filter { it.value.value }.count().toInt() - 1
+                this.checkStates.entries.count { it.value.value } - 1
             }).apply {
                 this.checkBoxChangeListener = {
                     this@MergeBranchTab.listView.sort()
@@ -335,6 +333,10 @@ class MergeBranchTab : SkeletonTab() {
     }
 
     override fun onFileChooserUpdate() {
+        if (this.stateHolder.workState != WorkStatus.READY) {
+            this.reloadPending = true
+            return
+        }
         val workingDirectory = AppConfiguration.getDefaultWorkingDirectory()
         this.listView.clear()
         this.checkStates.clear()
@@ -365,6 +367,14 @@ class MergeBranchTab : SkeletonTab() {
     fun close() {
         this.git?.close()
         this.git = null
+    }
+
+    fun requestStop() {
+        if (this.stateHolder.workState == WorkStatus.RUNNING) {
+            this.stateHolder.changeWorkState(WorkStatus.STOPPING)
+        } else {
+            this.stateHolder.cancel = true
+        }
     }
 
     private enum class WorkStatus {

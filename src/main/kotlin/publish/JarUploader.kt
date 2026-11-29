@@ -4,11 +4,15 @@ import AppConfiguration
 import Publisher
 import com.google.gson.Gson
 import org.apache.hc.client5.http.classic.methods.HttpPost
+import org.apache.hc.client5.http.config.ConnectionConfig
+import org.apache.hc.client5.http.config.RequestConfig
 import org.apache.hc.client5.http.entity.mime.MultipartEntityBuilder
 import org.apache.hc.client5.http.impl.classic.HttpClients
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder
 import org.apache.hc.core5.http.ContentType
 import org.apache.hc.core5.http.HttpEntity
 import org.apache.hc.core5.http.io.entity.EntityUtils
+import org.apache.hc.core5.util.Timeout
 import java.io.File
 import java.nio.charset.StandardCharsets
 import java.util.*
@@ -48,9 +52,20 @@ class JarUploader {
         body["featured"] = true
         body["status"] = if (listed) "listed" else "unlisted"
         val json: String = GSON.toJson(body)
-        val httpClient = HttpClients.createDefault()
+        val connectionConfig = ConnectionConfig.custom()
+            .setConnectTimeout(Timeout.ofSeconds(10))
+            .build()
+        val connectionManager = PoolingHttpClientConnectionManagerBuilder.create()
+            .setDefaultConnectionConfig(connectionConfig)
+            .build()
+        val httpClient = HttpClients.custom()
+            .setConnectionManager(connectionManager)
+            .build()
         httpClient.use { httpClient ->
             val post = HttpPost(URL)
+            post.config = RequestConfig.custom()
+                .setResponseTimeout(Timeout.ofSeconds(60))
+                .build()
             post.setHeader("Authorization", AppConfiguration.getToken())
             post.setHeader("User-Agent", "https://github.com/fcsailboat/Carpet-Org-Addition")
             val builder = MultipartEntityBuilder.create()
@@ -85,10 +100,10 @@ class JarUploader {
     }
 
     private fun depend(): List<Map<String, Any>> {
-        val list = ArrayList<Map<String, Any>>()
-        list.add(mapOf(Pair("project_id", CARPET), Pair("dependency_type", "required")))
-        list.add(mapOf(Pair("project_id", FABRIC_API), Pair("dependency_type", "required")))
-        return list
+        return listOf(
+            mapOf("project_id" to CARPET, "dependency_type" to "required"),
+            mapOf("project_id" to FABRIC_API, "dependency_type" to "required")
+        )
     }
 
     companion object {

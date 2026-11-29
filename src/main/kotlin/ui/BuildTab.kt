@@ -21,11 +21,11 @@ import javafx.util.Callback
 import javafx.util.StringConverter
 import org.eclipse.jgit.api.Git
 import publish.JarBuilder
+import util.GradleTaskRunner
 import util.archiveStagingFile
 import util.listVersion
-import util.startChildProcess
 import java.io.File
-import java.util.concurrent.TimeUnit
+import java.nio.file.Path
 
 
 class BuildTab : SkeletonTab() {
@@ -35,6 +35,7 @@ class BuildTab : SkeletonTab() {
     private val operationBox = ComboBox(
         FXCollections.observableArrayList(BuildOperation.entries)
     )
+    private var reloadPending = false
     private val skipTests = CheckBox("跳过单元测试").apply {
         this.isSelected = AppConfiguration.getDefaultSkipTests()
     }
@@ -118,6 +119,10 @@ class BuildTab : SkeletonTab() {
     }
 
     override fun onFileChooserUpdate() {
+        if (this.stateHolder.workState != WorkStatus.READY) {
+            this.reloadPending = true
+            return
+        }
         val versions = listVersion(AppConfiguration.getDefaultWorkingDirectory().toPath())
         checkStates.clear()
         for (version in AppConfiguration.getDefaultSelectionVersions()) {
@@ -219,14 +224,25 @@ class BuildTab : SkeletonTab() {
 
     private fun startTask() {
         val operation = this.operationBox.value ?: BuildOperation.Build
-        val gradleTask = operation as? BuildOperation.GradleTask
-        val list = this.listView.toList().stream().filter { it.isChecked() }.toList().reversed()
+        val gradleTask = when (operation) {
+            is BuildOperation.Build -> null
+            is BuildOperation.GradleTask -> operation
+        }
+        val list = this.listView.toList().filter { it.isChecked() }.reversed()
         if (list.isEmpty()) {
             this.logWarning("未选择任何版本！")
             return
         }
-        if (gradleTask == null && !this.handleStaging()) {
-            return
+        if (gradleTask == null) {
+            val stagingReady = try {
+                this.handleStaging()
+            } catch (e: Exception) {
+                this.logError("暂存区处理失败：${e.asString()}")
+                false
+            }
+            if (!stagingReady) {
+                return
+            }
         }
         this.stateHolder.changeWorkState(WorkStatus.RUNNING)
         this.stateHolder.cancel = false
@@ -287,7 +303,6 @@ class BuildTab : SkeletonTab() {
                             if (exitCode != 0) {
                                 throw IllegalStateException("${operation.displayName}异常终止，退出码：$exitCode")
                             }
-                            logMessageLater("完成", scope = version)
                             updateProgress(index.toLong() + 1, totals.toLong())
                         }
                     } finally {
@@ -327,9 +342,13 @@ class BuildTab : SkeletonTab() {
                 }
             } finally {
                 this.stateHolder.changeWorkState(WorkStatus.READY)
+                if (this.reloadPending) {
+                    this.reloadPending = false
+                    this.onFileChooserUpdate()
+                }
             }
         }
-        Thread(task, "Build Worker").start()
+        this.startWorker(task, "Build Worker")
     }
 
     private fun successMessage(operation: BuildOperation): String {
@@ -357,44 +376,26 @@ class BuildTab : SkeletonTab() {
     }
 
     private fun hasGradleTask(task: String, version: String): Boolean {
-        val directory = AppConfiguration.getDefaultWorkingDirectory()
-        val javaVersion = AppConfiguration.getJavaDependVersion(version)
-        val javaPath = AppConfiguration.getJavaPath(javaVersion)
-        val process = try {
-            startChildProcess(
-                listOf("gradlew", "-q", "help", "--task", task),
-                directory,
-                javaPath
-            )
-        } catch (e: Exception) {
-            Publisher.LOGGER.warn("Cannot check Gradle task: $task", e)
-            return false
-        }
-        return process.waitFor() == 0
+        return GradleTaskRunner.exists(
+            AppConfiguration.getDefaultWorkingDirectory(),
+            this.javaPath(version),
+            task
+        )
     }
 
     private fun runGradleTask(task: String, version: String): Int? {
-        val directory = AppConfiguration.getDefaultWorkingDirectory()
+        return GradleTaskRunner.run(
+            workingDirectory = AppConfiguration.getDefaultWorkingDirectory(),
+            javaPath = this.javaPath(version),
+            task = task,
+            logger = { line -> this.logMessageLater(line, scope = version) },
+            isCancelled = { this.stateHolder.cancel }
+        )
+    }
+
+    private fun javaPath(version: String): Path {
         val javaVersion = AppConfiguration.getJavaDependVersion(version)
-        val javaPath = AppConfiguration.getJavaPath(javaVersion)
-        val process = startChildProcess(listOf("gradlew", task), directory, javaPath) { line ->
-            logMessageLater(line, scope = version)
-        }
-        while (process.isAlive) {
-            if (this.stateHolder.cancel) {
-                process.destroy()
-                process.destroyForcibly()
-                return null
-            }
-            try {
-                process.waitFor(200, TimeUnit.MILLISECONDS)
-            } catch (_: InterruptedException) {
-                process.destroyForcibly()
-                Thread.currentThread().interrupt()
-                return null
-            }
-        }
-        return process.exitValue()
+        return AppConfiguration.getJavaPath(javaVersion)
     }
 
     private fun restoreBranch(workingDirectory: File, branch: String) {
@@ -479,6 +480,14 @@ class BuildTab : SkeletonTab() {
 
     fun reloadSettings() {
         this.skipTests.isSelected = AppConfiguration.getDefaultSkipTests()
+    }
+
+    fun requestStop() {
+        if (this.stateHolder.workState == WorkStatus.RUNNING) {
+            this.stateHolder.changeWorkState(WorkStatus.STOPPING)
+        } else {
+            this.stateHolder.cancel = true
+        }
     }
 
     private fun String.isChecked(): Boolean {

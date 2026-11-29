@@ -17,7 +17,7 @@ class WorkStateHolder<T : Enum<T>> {
     }
 
     fun changeWorkState(state: T) {
-        if (this.validators.stream().allMatch { it(state) }) {
+        if (this.validators.all { it(state) }) {
             this.workState = state
             this.listeners.forEach { it(state) }
         }

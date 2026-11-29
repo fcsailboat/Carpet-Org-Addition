@@ -13,38 +13,31 @@ import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import kotlin.io.path.absolutePathString
 import kotlin.io.path.inputStream
-import kotlin.io.path.isDirectory
 import kotlin.math.max
 
 fun listBranch(path: Path): List<String> {
-    if (path.resolve(".git").isDirectory()) {
-        try {
-            return Git.open(path.toFile()).use { git ->
-                git.branchList().call().stream()
-                    .map { it.name.replace("refs/heads/", "") }
-                    .toList()
-            }
-        } catch (_: RepositoryNotFoundException) {
-            return listOf()
+    return try {
+        Git.open(path.toFile()).use { git ->
+            git.branchList().call().map { it.name.replace("refs/heads/", "") }
         }
+    } catch (_: RepositoryNotFoundException) {
+        listOf()
     }
-    return listOf()
 }
 
 fun listVersion(path: Path): List<String> {
     val branches = listBranch(path)
     val list = ArrayList<String>(branches.size)
     for (branch in branches) {
-        if (VersionFormats.parse(branch) == VersionFormats.INVALID) {
+        if (!VersionFormats.isValid(branch)) {
             continue
         }
         list.add(branch)
     }
-    return list.stream().sorted { s1, s2 -> versionCompare(s1, s2) }.toList()
+    return list.sortedWith { left, right -> versionCompare(left, right) }
 }
 
 /**
@@ -73,37 +66,25 @@ fun versionCompare(s1: String, s2: String): Int {
  * 移动文件，如果目标文件存在，比较文件内容，相同则覆盖，否则抛出异常
  */
 fun moveOrReplaceFile(from: Path, to: Path) {
-    if (from.toFile().isFile) {
-        Files.createDirectories(to.parent)
-        try {
-            Files.move(from, to)
-        } catch (e: FileAlreadyExistsException) {
-            if (fileEquivalent(from, to)) {
-                Files.move(from, to, StandardCopyOption.REPLACE_EXISTING)
-            } else {
-                throw e
-            }
-        }
-    } else {
+    if (!from.toFile().isFile) {
         throw IllegalArgumentException("${from.absolutePathString()} is not a file")
     }
+    Files.createDirectories(to.parent)
+    if (Files.exists(to) && (!Files.isRegularFile(to) || !fileEquivalent(from, to))) {
+        throw FileAlreadyExistsException(to.toString())
+    }
+    Files.move(from, to, StandardCopyOption.REPLACE_EXISTING)
 }
 
 fun copyOrReplaceFile(from: Path, to: Path) {
-    if (from.toFile().isFile) {
-        Files.createDirectories(to.parent)
-        try {
-            Files.copy(from, to)
-        } catch (e: FileAlreadyExistsException) {
-            if (fileEquivalent(from, to)) {
-                Files.copy(from, to, StandardCopyOption.REPLACE_EXISTING)
-            } else {
-                throw e
-            }
-        }
-    } else {
+    if (!from.toFile().isFile) {
         throw IllegalArgumentException("${from.absolutePathString()} is not a file")
     }
+    Files.createDirectories(to.parent)
+    if (Files.exists(to) && (!Files.isRegularFile(to) || !fileEquivalent(from, to))) {
+        throw FileAlreadyExistsException(to.toString())
+    }
+    Files.copy(from, to, StandardCopyOption.REPLACE_EXISTING)
 }
 
 fun archiveStagingFile(file: File) {
@@ -126,19 +107,16 @@ private fun fileEquivalent(path1: Path, path2: Path): Boolean {
     }
 }
 
-private fun zipContentAsByteArrays(zip: Path): List<Any> {
-    val list = ArrayList<ByteArray>()
-    ZipInputStream(zip.inputStream().buffered()).use {
-        var entry: ZipEntry?
+private fun zipContentAsByteArrays(zip: Path): List<EqualityByteArray> {
+    val list = ArrayList<EqualityByteArray>()
+    ZipInputStream(zip.inputStream().buffered()).use { input ->
         while (true) {
-            entry = it.nextEntry
-            if (entry == null) {
-                return list.stream().map { bytes -> EqualityByteArray(bytes) }.toList()
-            }
-            list.add(entry.name.toByteArray(Charsets.UTF_8))
-            list.add(it.readAllBytes())
+            val entry = input.nextEntry ?: break
+            list.add(EqualityByteArray(entry.name.toByteArray(Charsets.UTF_8)))
+            list.add(EqualityByteArray(input.readAllBytes()))
         }
     }
+    return list
 }
 
 private class EqualityByteArray(arr: ByteArray) {
@@ -160,14 +138,18 @@ private class EqualityByteArray(arr: ByteArray) {
 }
 
 fun revealInFileManager(file: File) {
-    if (System.getProperty("os.name").lowercase().contains("win")) {
-        Runtime.getRuntime().exec(arrayOf("explorer", "/select,", file.absolutePath))
-    } else {
-        try {
-            Desktop.getDesktop().browseFileDirectory(file)
-        } catch (_: Exception) {
-            Desktop.getDesktop().open(if (file.isFile) file.parentFile else file)
+    try {
+        if (System.getProperty("os.name").lowercase().contains("win")) {
+            Runtime.getRuntime().exec(arrayOf("explorer", "/select,", file.absolutePath))
+        } else {
+            try {
+                Desktop.getDesktop().browseFileDirectory(file)
+            } catch (_: Exception) {
+                Desktop.getDesktop().open(if (file.isFile) file.parentFile else file)
+            }
         }
+    } catch (e: Exception) {
+        Publisher.LOGGER.warn("Cannot reveal file in file manager: ${file.absolutePath}", e)
     }
 }
 

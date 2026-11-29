@@ -2,7 +2,6 @@ package publish
 
 import AppConfiguration
 import Publisher
-import meta.VersionFormats
 import org.eclipse.jgit.api.Git
 import util.copyOrReplaceFile
 import util.moveOrReplaceFile
@@ -15,7 +14,6 @@ class JarBuilder {
     private val git: Git
     private val branch: String
     private val skipTests: Boolean
-    private val format: VersionFormats
     private val logger: (String) -> Unit
     private val workingDirectory: File
 
@@ -24,7 +22,6 @@ class JarBuilder {
         this.workingDirectory = workingDirectory
         this.branch = branch
         this.skipTests = skipTests
-        this.format = VersionFormats.parse(branch)
         this.logger = logger
     }
 
@@ -33,27 +30,25 @@ class JarBuilder {
         this.switch()
         this.archive()
         this.build()
-        this.moveFile()
+        this.copyToStaging()
         this.logger("完成")
     }
 
-    private fun moveFile() {
+    private fun copyToStaging() {
         val files = AppConfiguration.getBuildOutput(this.workingDirectory).listFiles()
-            ?: throw IllegalArgumentException()
-        val list = files.asList().stream()
-            .filter { it.isFile }
-            .filter { "sources" !in it.name }
-            .filter { it.name.endsWith(".jar") }
-            .toList()
-        if (list.size != 1) {
-            throw IllegalStateException("The build product contains multiple files")
+            ?: throw IllegalArgumentException("构建输出目录不存在")
+        val jars = files.filter { file ->
+            file.isFile && "sources" !in file.name && file.name.endsWith(".jar")
         }
-        val file = list.last()
+        if (jars.size != 1) {
+            throw IllegalStateException("构建产物应恰好包含一个jar，实际为${jars.size}个")
+        }
+        val file = jars.single()
         val from = file.toPath()
         val to = File(AppConfiguration.getStaging(), file.name).toPath()
-        this.logger("正在移动文件：${file.name}")
+        this.logger("正在复制文件：${file.name}")
         copyOrReplaceFile(from, to)
-        Publisher.LOGGER.info("File ${from.absolutePathString()} has been moved to ${to.absolutePathString()}")
+        Publisher.LOGGER.info("File ${from.absolutePathString()} has been copied to ${to.absolutePathString()}")
     }
 
     private fun archive() {
@@ -80,30 +75,31 @@ class JarBuilder {
 
     private fun build() {
         this.logger("开始构建：${this.branch}")
-        var i = 0
-        while (true) {
-            if (i >= 3) {
-                throw IllegalStateException("Attempted an unreasonable number of times")
-            }
-            i++
-            this.logger("正在进行第${i}次尝试")
-            Publisher.LOGGER.info("[${this.branch}] The $i attempt is currently underway")
+        var lastError: Exception? = null
+        repeat(3) { attempt ->
+            val number = attempt + 1
+            this.logger("正在进行第${number}次尝试")
+            Publisher.LOGGER.info("[${this.branch}] The $number attempt is currently underway")
             try {
                 this.tryBuild()
                 Publisher.LOGGER.info("[${this.branch}] Completed")
                 return
             } catch (e: Exception) {
+                lastError = e
                 Publisher.LOGGER.warn("[${this.branch}] Build failed:", e)
-                continue
             }
         }
+        throw IllegalStateException("[${this.branch}] 构建失败，已尝试3次", lastError)
     }
 
     private fun tryBuild() {
-        val command = arrayListOf("gradlew", "build")
-        if (this.skipTests) {
-            command.add("-x")
-            command.add("test")
+        val command = buildList {
+            add("gradlew")
+            add("build")
+            if (this@JarBuilder.skipTests) {
+                add("-x")
+                add("test")
+            }
         }
         val javaVersion = AppConfiguration.getJavaDependVersion(this.branch)
         this.logger("Java版本：$javaVersion")
