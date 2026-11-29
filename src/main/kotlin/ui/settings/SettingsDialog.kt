@@ -280,10 +280,10 @@ class SettingsDialog(private val owner: Window) {
 
         val generalPage = this.page(
             "常规",
-            this.card("工作目录", "构建、合并和推送使用此目录。", workingDirectoryBox),
+            this.card("工作目录", "版本相关任务使用此目录。", workingDirectoryBox),
             this.card("暂存区目录", "构建产物先写入此目录。", stagingDirectoryBox),
             this.card("归档目录", "归档的文件会被移动到这里。", archiveDirectoryBox),
-            this.card("默认勾选版本", "打开构建或合并页时默认勾选的版本。", selectionBox),
+            this.card("默认勾选版本", "打开版本选择页时默认勾选的版本。", selectionBox),
             this.card(
                 "配置文件",
                 "打开config.json查看或编辑完整配置；Modrinth Token、GitHub Token等未在设置窗口中直接编辑的内容可在这里修改，修改后需重启Publisher生效。",
@@ -297,11 +297,11 @@ class SettingsDialog(private val owner: Window) {
         )
         val buildPage = this.page(
             "构建",
-            this.card("构建选项", "构建页仍可临时修改是否跳过测试。", defaultSkipTestsCheckBox),
+            this.card("构建选项", "构建时可临时修改是否跳过测试。", defaultSkipTestsCheckBox),
             this.card("暂存区冲突", "构建前暂存区有文件时如何处理。", stagingConflictStrategyBox),
             this.card(
-                "游戏测试",
-                "启动游戏测试结束后是否切回启动前的分支。",
+                "运行与审查",
+                "启动游戏或审查结束后是否切回启动前的分支。",
                 restoreBranchAfterTestCheckBox
             )
         )
@@ -328,7 +328,7 @@ class SettingsDialog(private val owner: Window) {
         )
         val environmentPage = this.page(
             "环境",
-            this.card("Java版本", "为需要构建或合并的Java版本配置JAVA_HOME。", javaControls),
+            this.card("Java版本", "为需要运行Gradle任务的版本配置JAVA_HOME。", javaControls),
             this.card(
                 "Java依赖映射",
                 "java_depends：Minecraft版本表达式 → Java版本；保存时自动排序，重叠规则会拒绝保存。",

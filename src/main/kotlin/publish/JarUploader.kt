@@ -116,7 +116,7 @@ class JarUploader {
         val versions: List<String> = AppConfiguration.getVersionSupport()
 
         /**
-         * 提前触发版本列表的初始化，避免首次解析模组元数据时在JavaFX线程上读取缓存或联网。
+         * 确保版本支持列表已初始化。
          */
         fun ensureVersionSupportLoaded(): List<String> {
             return versions

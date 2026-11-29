@@ -83,7 +83,7 @@ class GitBranch {
             }
         } catch (e: Exception) {
             if (reset) {
-                // 一旦失败，立即回退，不保存状态，失败状态可以通过再次尝试外部执行Git命令合并来重新复现
+                // 合并失败时回退本次合并产生的修改
                 this.git.reset().setMode(ResetCommand.ResetType.HARD).call()
                 logger("已回退合并！")
             }

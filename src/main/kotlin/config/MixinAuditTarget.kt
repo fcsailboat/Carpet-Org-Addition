@@ -1,7 +1,7 @@
 package config
 
 /**
- * 合并分支页 Mixin审查在哪个端运行。
+ * Mixin审查运行端。
  */
 enum class MixinAuditTarget(
     val configValue: String,

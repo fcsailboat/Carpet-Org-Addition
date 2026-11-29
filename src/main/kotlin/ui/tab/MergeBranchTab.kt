@@ -46,7 +46,7 @@ class MergeBranchTab : SkeletonTab() {
 
     private fun addRunOptions() {
         this.mixinAudit.toggleGroup = this.runOptionGroup
-        this.mixinAudit.tooltip = Tooltip("审查端由设置中的合并页Mixin审查决定")
+        this.mixinAudit.tooltip = Tooltip("审查端由设置中的合并页决定")
         this.runClient.toggleGroup = this.runOptionGroup
         this.runServer.toggleGroup = this.runOptionGroup
         this.noOperation.toggleGroup = this.runOptionGroup

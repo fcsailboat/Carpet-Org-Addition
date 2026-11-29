@@ -109,7 +109,7 @@ class BuildTab : SkeletonTab() {
         }
         this.operationBox.value = BuildOperation.Build
         this.operationBox.maxWidth = Double.MAX_VALUE
-        this.operationBox.tooltip = Tooltip("选择构建、Mixin审查、运行客户端或运行服务端")
+        this.operationBox.tooltip = Tooltip("选择要执行的操作")
         val label = Label("操作")
         val box = HBox(8.0, label, this.operationBox)
         HBox.setHgrow(this.operationBox, Priority.ALWAYS)

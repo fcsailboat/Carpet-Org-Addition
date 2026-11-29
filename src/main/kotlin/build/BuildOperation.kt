@@ -5,7 +5,7 @@ package build
  */
 sealed class BuildOperation(val displayName: String) {
     /**
-     * 走 JarBuilder 的专用构建流程。
+     * 走专用构建流程。
      */
     data object Build : BuildOperation("构建")
 

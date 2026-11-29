@@ -106,7 +106,7 @@ class JarBuilder {
         }
         Publisher.LOGGER.info("JAVA_HOME=${javaPath.absolutePathString()}")
         Publisher.LOGGER.info("Working directory: ${this.workingDirectory}")
-        // 要求在10分钟内完成，下载依赖可能需要相当长的时间
+        // 为依赖下载留出时间
         val finished = process.waitFor(600, TimeUnit.SECONDS)
         if (finished) {
             val code = process.exitValue()
