@@ -22,6 +22,9 @@ repositories {
     maven {
         url 'https://jitpack.io'
     }
+    maven {
+        url 'https://maven.fallenbreath.me/releases'
+    }
 }
 
 dependencies {
@@ -35,14 +38,14 @@ dependencies {
     // Fabric API. This is technically optional, but you probably want it anyway.
     // 不使用Fabric API
     // 为了和Fabric API之间的一些兼容性，实际使用中使用conditional mixin，所以可以不使用Fabric API
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    modImplementation("net.fabricmc.fabric-api:fabric-api:${project.fabric_version}")
     // fabric-carpet
     modImplementation("curse.maven:carpet-349239:${project.carpet_core_version}")
     // MixinExtras
     include(implementation(annotationProcessor("io.github.llamalad7:mixinextras-fabric:${project.mixinextras_version}")))
     // Conditional Mixin, for conditional compatability with other mods
-    include(modImplementation 'com.github.Fallen-Breath.conditional-mixin:conditional-mixin-fabric:0.6.2')
-    testImplementation(group: 'junit', name: 'junit', version: junit_version)
+    include(implementation("me.fallenbreath:conditional-mixin-fabric:${project.conditional_mixin_version}"))
+    testImplementation("junit:junit:$junit_version")
 }
 
 processResources {
