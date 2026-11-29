@@ -282,6 +282,8 @@ class SettingsDialog(private val owner: Window) {
         val generalPage = this.page(
             "常规",
             this.card("工作目录", "构建、合并和推送使用此目录。", workingDirectoryBox),
+            this.card("暂存区目录", "构建产物先写入此目录。", stagingDirectoryBox),
+            this.card("归档目录", "归档的文件会被移动到这里。", archiveDirectoryBox),
             this.card("默认勾选版本", "打开构建或合并页时默认勾选的版本。", selectionBox),
             this.card(
                 "配置文件",
@@ -297,19 +299,20 @@ class SettingsDialog(private val owner: Window) {
         val buildPage = this.page(
             "构建",
             this.card("构建选项", "构建页仍可临时修改是否跳过测试。", defaultSkipTestsCheckBox),
-            this.card(
-                "合并页Mixin审查",
-                "仅用于合并分支页；选择审查运行在客户端还是服务端，任务不存在时直接失败。",
-                mixinAuditTargetBox
-            ),
+            this.card("暂存区冲突", "构建前暂存区有文件时如何处理。", stagingConflictStrategyBox),
             this.card(
                 "游戏测试",
                 "启动游戏测试结束后是否切回启动前的分支。",
                 restoreBranchAfterTestCheckBox
-            ),
-            this.card("暂存区冲突", "构建前暂存区有文件时如何处理。", stagingConflictStrategyBox),
-            this.card("暂存区目录", "构建产物先写入此目录。", stagingDirectoryBox),
-            this.card("归档目录", "手动或自动归档的文件移动到这里。", archiveDirectoryBox)
+            )
+        )
+        val mergePage = this.page(
+            "合并",
+            this.card(
+                "Mixin审查",
+                "合并完成后选择审查运行在客户端还是服务端；任务不存在时直接失败。",
+                mixinAuditTargetBox
+            )
         )
         val publishPage = this.page(
             "发布",
@@ -338,9 +341,9 @@ class SettingsDialog(private val owner: Window) {
         javaNote.isWrapText = true
         environmentPage.children.add(javaNote)
 
-        val pages = arrayOf(generalPage, buildPage, publishPage, environmentPage)
+        val pages = arrayOf(generalPage, buildPage, mergePage, publishPage, environmentPage)
         val nav: ListView<String> = ListView(
-            FXCollections.observableArrayList("常规", "构建", "发布", "环境")
+            FXCollections.observableArrayList("常规", "构建", "合并", "发布", "环境")
         )
         nav.styleClass.add("settings-nav")
         nav.prefWidth = 170.0
