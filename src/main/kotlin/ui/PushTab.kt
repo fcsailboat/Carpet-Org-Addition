@@ -356,7 +356,7 @@ class PushTab : SkeletonTab() {
 
                 else -> "git push失败（退出码$exitCode）"
             }
-            val original = if (rawDetail.isBlank()) "" else "；原文：$rawDetail"
+            val original = if (rawDetail.isBlank()) "" else "；\n$rawDetail"
             throw IllegalStateException("$message$original")
         }
     }

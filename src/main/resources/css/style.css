@@ -531,6 +531,29 @@
     -fx-label-padding: 0 0 0 2;
 }
 
+.radio-button {
+    -fx-cursor: hand;
+}
+
+.radio-button:selected {
+    -fx-cursor: default;
+}
+
+.radio-button:disabled,
+.check-box:disabled,
+.combo-box:disabled {
+    -fx-cursor: default;
+}
+
+.combo-box,
+.combo-box .arrow-button {
+    -fx-cursor: hand;
+}
+
+.combo-box:disabled .arrow-button {
+    -fx-cursor: default;
+}
+
 /* ---------- 复选框 ---------- */
 .check-box {
     -fx-cursor: hand;
@@ -751,6 +774,7 @@ Label:strikethrough > .text {
     -fx-padding: 8 12;
     -fx-text-fill: #1b1b1b;
     -fx-font-size: 14px;
+    -fx-cursor: hand;
 }
 
 .settings-nav .list-cell:filled:hover {
@@ -760,6 +784,7 @@ Label:strikethrough > .text {
 .settings-nav .list-cell:filled:selected {
     -fx-background-color: #e5f1fb;
     -fx-text-fill: #005fb8;
+    -fx-cursor: default;
 }
 
 .settings-content {
@@ -816,6 +841,7 @@ Label:strikethrough > .text {
 .settings-readonly-field {
     -fx-background-color: #f0f0f0;
     -fx-text-fill: #5c5c5c;
+    -fx-cursor: default;
 }
 
 .token-display {
@@ -863,6 +889,7 @@ Label:strikethrough > .text {
     -fx-background-color: #ffffff;
     -fx-text-fill: #1b1b1b;
     -fx-padding: 6 10;
+    -fx-cursor: hand;
 }
 
 .combo-box-popup .list-view .list-cell:filled:hover {
