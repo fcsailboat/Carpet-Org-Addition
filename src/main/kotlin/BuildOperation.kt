@@ -1,13 +1,38 @@
 /**
  * 构建页可执行的操作。
  */
-enum class BuildOperation(val displayName: String, val gradleTask: String?) {
-    BUILD("构建", null),
-    MIXIN_AUDIT_CLIENT("运行客户端Mixin审查", "runClientMixinAudit"),
-    MIXIN_AUDIT_SERVER("运行服务端Mixin审查", "runServerMixinAudit"),
-    RUN_CLIENT("运行客户端", "runClient"),
-    RUN_SERVER("运行服务端", "runServer");
+sealed class BuildOperation(val displayName: String) {
+    /**
+     * 走 JarBuilder 的专用构建流程。
+     */
+    data object Build : BuildOperation("构建")
 
-    val isBuild: Boolean
-        get() = this == BUILD
+    /**
+     * 切换分支后直接执行的 Gradle 任务。
+     */
+    sealed class GradleTask(
+        displayName: String,
+        val taskName: String,
+        val isAudit: Boolean
+    ) : BuildOperation(displayName) {
+        data object MixinAuditClient :
+            GradleTask("运行客户端Mixin审查", "runClientMixinAudit", true)
+
+        data object MixinAuditServer :
+            GradleTask("运行服务端Mixin审查", "runServerMixinAudit", true)
+
+        data object RunClient : GradleTask("运行客户端", "runClient", false)
+
+        data object RunServer : GradleTask("运行服务端", "runServer", false)
+    }
+
+    companion object {
+        val entries: List<BuildOperation> = listOf(
+            Build,
+            GradleTask.MixinAuditClient,
+            GradleTask.MixinAuditServer,
+            GradleTask.RunClient,
+            GradleTask.RunServer
+        )
+    }
 }

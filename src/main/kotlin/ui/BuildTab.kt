@@ -68,7 +68,7 @@ class BuildTab : SkeletonTab() {
 
     private fun updateSkipTestsState() {
         this.skipTests.isDisable = this.stateHolder.workState != WorkStatus.READY ||
-                this.operationBox.value != BuildOperation.BUILD
+                this.operationBox.value != BuildOperation.Build
     }
 
     private fun addVersionList() {
@@ -105,7 +105,7 @@ class BuildTab : SkeletonTab() {
                 return BuildOperation.entries.firstOrNull { it.displayName == string }
             }
         }
-        this.operationBox.value = BuildOperation.BUILD
+        this.operationBox.value = BuildOperation.Build
         this.operationBox.maxWidth = Double.MAX_VALUE
         this.operationBox.tooltip = Tooltip("选择构建、Mixin审查、运行客户端或运行服务端")
         val label = Label("操作")
@@ -218,13 +218,14 @@ class BuildTab : SkeletonTab() {
     }
 
     private fun startTask() {
-        val operation = this.operationBox.value ?: BuildOperation.BUILD
+        val operation = this.operationBox.value ?: BuildOperation.Build
+        val gradleTask = operation as? BuildOperation.GradleTask
         val list = this.listView.toList().stream().filter { it.isChecked() }.toList().reversed()
         if (list.isEmpty()) {
             this.logWarning("未选择任何版本！")
             return
         }
-        if (operation.isBuild && !this.handleStaging()) {
+        if (gradleTask == null && !this.handleStaging()) {
             return
         }
         this.stateHolder.changeWorkState(WorkStatus.RUNNING)
@@ -234,10 +235,35 @@ class BuildTab : SkeletonTab() {
         val task = object : Task<Unit>() {
             override fun call() {
                 AppConfiguration.withConfigSnapshot {
-                updateProgress(0L, totals.toLong())
-                val workingDirectory = AppConfiguration.getDefaultWorkingDirectory()
-                if (operation.isBuild) {
-                    Git.open(workingDirectory).use { git ->
+                    updateProgress(0L, totals.toLong())
+                    val workingDirectory = AppConfiguration.getDefaultWorkingDirectory()
+                    if (gradleTask == null) {
+                        Git.open(workingDirectory).use { git ->
+                            for ((index, version) in list.withIndex()) {
+                                if (stateHolder.cancel) {
+                                    break
+                                }
+                                updateMessage(version)
+                                logEmptyMessage()
+                                logDividingLineLater()
+                                val builder = JarBuilder(
+                                    git,
+                                    workingDirectory,
+                                    version,
+                                    skipTests
+                                ) { logMessageLater(it, scope = version) }
+                                builder.run()
+                                updateProgress(index.toLong() + 1, totals.toLong())
+                            }
+                        }
+                        return@withConfigSnapshot
+                    }
+                    val originalBranch = try {
+                        Git.open(workingDirectory).use { it.repository.branch }
+                    } catch (e: Exception) {
+                        throw IllegalStateException("无法读取当前分支", e)
+                    }
+                    try {
                         for ((index, version) in list.withIndex()) {
                             if (stateHolder.cancel) {
                                 break
@@ -245,63 +271,34 @@ class BuildTab : SkeletonTab() {
                             updateMessage(version)
                             logEmptyMessage()
                             logDividingLineLater()
-                            val builder = JarBuilder(
-                                git,
-                                workingDirectory,
-                                version,
-                                skipTests
-                            ) { logMessageLater(it, scope = version) }
-                            builder.run()
+                            logMessageLater("正在切换到${version}分支", scope = version)
+                            Git.open(workingDirectory).use { git ->
+                                git.checkout().setName(version).call()
+                            }
+                            logMessageLater("已切换到${version}分支", scope = version)
+                            val exitCode = if (gradleTask.isAudit) {
+                                this@BuildTab.runAudit(gradleTask, version)
+                            } else {
+                                this@BuildTab.runGradleTask(gradleTask.taskName, version)
+                            }
+                            if (exitCode == null) {
+                                break
+                            }
+                            if (exitCode != 0) {
+                                throw IllegalStateException("${operation.displayName}异常终止，退出码：$exitCode")
+                            }
+                            logMessageLater("完成", scope = version)
                             updateProgress(index.toLong() + 1, totals.toLong())
                         }
-                    }
-                    return@withConfigSnapshot
-                }
-                val originalBranch = try {
-                    Git.open(workingDirectory).use { it.repository.branch }
-                } catch (e: Exception) {
-                    throw IllegalStateException("无法读取当前分支", e)
-                }
-                try {
-                    for ((index, version) in list.withIndex()) {
-                        if (stateHolder.cancel) {
-                            break
-                        }
-                        updateMessage(version)
-                        logEmptyMessage()
-                        logDividingLineLater()
-                        logMessageLater("正在切换到${version}分支", scope = version)
-                        Git.open(workingDirectory).use { git ->
-                            git.checkout().setName(version).call()
-                        }
-                        logMessageLater("已切换到${version}分支", scope = version)
-                        val exitCode = when (operation) {
-                            BuildOperation.RUN_CLIENT -> this@BuildTab.runGradleTask("runClient", version)
-                            BuildOperation.RUN_SERVER -> this@BuildTab.runGradleTask("runServer", version)
-                            BuildOperation.MIXIN_AUDIT_CLIENT,
-                            BuildOperation.MIXIN_AUDIT_SERVER ->
-                                this@BuildTab.runAudit(operation, version)
-
-                            BuildOperation.BUILD -> error("unreachable")
-                        }
-                        if (exitCode == null) {
-                            break
-                        }
-                        if (exitCode != 0) {
-                            throw IllegalStateException("${operation.displayName}异常终止，退出码：$exitCode")
-                        }
-                        logMessageLater("完成", scope = version)
-                        updateProgress(index.toLong() + 1, totals.toLong())
-                    }
-                } finally {
-                    if (AppConfiguration.isRestoreBranchAfterTest()) {
-                        if (originalBranch == null) {
-                            logMessageLater("原工作区不在分支上，无法恢复", LogLevel.WARNING)
-                        } else {
-                            this@BuildTab.restoreBranch(workingDirectory, originalBranch)
+                    } finally {
+                        if (AppConfiguration.isRestoreBranchAfterTest()) {
+                            if (originalBranch == null) {
+                                logMessageLater("原工作区不在分支上，无法恢复", LogLevel.WARNING)
+                            } else {
+                                this@BuildTab.restoreBranch(workingDirectory, originalBranch)
+                            }
                         }
                     }
-                }
                 }
             }
         }
@@ -337,16 +334,17 @@ class BuildTab : SkeletonTab() {
 
     private fun successMessage(operation: BuildOperation): String {
         return when (operation) {
-            BuildOperation.BUILD -> "构建完成！"
-            BuildOperation.RUN_CLIENT -> "客户端测试完成！"
-            BuildOperation.RUN_SERVER -> "服务端测试完成！"
-            BuildOperation.MIXIN_AUDIT_CLIENT,
-            BuildOperation.MIXIN_AUDIT_SERVER -> "Mixin审查完成！"
+            BuildOperation.Build -> "构建完成！"
+            BuildOperation.GradleTask.MixinAuditClient,
+            BuildOperation.GradleTask.MixinAuditServer -> "Mixin审查完成！"
+
+            BuildOperation.GradleTask.RunClient -> "客户端测试完成！"
+            BuildOperation.GradleTask.RunServer -> "服务端测试完成！"
         }
     }
 
-    private fun runAudit(operation: BuildOperation, version: String): Int? {
-        val auditTask = operation.gradleTask ?: return null
+    private fun runAudit(operation: BuildOperation.GradleTask, version: String): Int? {
+        val auditTask = operation.taskName
         if (!this.hasGradleTask(auditTask, version)) {
             throw IllegalStateException("未找到${operation.displayName}任务：$auditTask")
         }
