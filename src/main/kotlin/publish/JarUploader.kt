@@ -1,8 +1,8 @@
 package publish
 
-import AppConfiguration
 import Publisher
 import com.google.gson.Gson
+import config.AppConfiguration
 import org.apache.hc.client5.http.classic.methods.HttpPost
 import org.apache.hc.client5.http.config.ConnectionConfig
 import org.apache.hc.client5.http.config.RequestConfig
@@ -19,10 +19,10 @@ import java.util.*
 
 class JarUploader {
     private val file: File
-    private val metadata: Metadata
+    private val metadata: ModMetadata
     private val logger: (String) -> Unit
 
-    constructor(metadata: Metadata, logger: (String) -> Unit) {
+    constructor(metadata: ModMetadata, logger: (String) -> Unit) {
         this.file = metadata.file
         this.metadata = metadata
         this.logger = logger
@@ -118,7 +118,7 @@ class JarUploader {
         /**
          * 提前触发版本列表的初始化，避免首次解析模组元数据时在JavaFX线程上读取缓存或联网。
          */
-        fun ensureVersionsLoaded(): List<String> {
+        fun ensureVersionSupportLoaded(): List<String> {
             return versions
         }
     }

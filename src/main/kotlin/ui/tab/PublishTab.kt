@@ -1,7 +1,7 @@
-package ui
+package ui.tab
 
-import AppConfiguration
 import Publisher
+import config.AppConfiguration
 import javafx.application.Platform
 import javafx.concurrent.Task
 import javafx.concurrent.Worker
@@ -14,7 +14,11 @@ import javafx.scene.layout.HBox
 import javafx.scene.layout.Priority
 import javafx.stage.FileChooser
 import publish.JarUploader
-import publish.Metadata
+import publish.ModMetadata
+import ui.CooldownOverlay
+import ui.DialogStyler
+import ui.UniqueListPane
+import ui.WorkStateHolder
 import util.archiveStagingFile
 import util.revealInFileManager
 import java.awt.image.BufferedImage
@@ -24,10 +28,10 @@ import javax.swing.filechooser.FileSystemView
 import kotlin.jvm.optionals.getOrNull
 
 class PublishTab : SkeletonTab() {
-    private val listView = WritableUniqueListView<File>()
+    private val listView = UniqueListPane<File>()
     private val fileIconCaches = HashMap<File, Image>()
-    private val fileMetadataCaches = HashMap<File, Metadata>()
-    private val stateHolder = WorkStateHolder(WorkStatus.READY)
+    private val fileMetadataCaches = HashMap<File, ModMetadata>()
+    private val stateHolder = WorkStateHolder(PublishStatus.READY)
     private val validators = ArrayList<() -> Boolean>()
     private var versionSupportPrepared = false
     private var versionSupportLoading = false
@@ -39,7 +43,7 @@ class PublishTab : SkeletonTab() {
         this.addPublishButton()
         this.addProgressBar("进度")
         this.stateHolder.addChangeListener {
-            this.setProgressAnimationActive(it == WorkStatus.RUNNING)
+            this.setProgressAnimationActive(it == PublishStatus.RUNNING)
         }
         Platform.runLater {
             this.setDividerPosition(0.42)
@@ -50,9 +54,9 @@ class PublishTab : SkeletonTab() {
         if (this.versionSupportPrepared || this.versionSupportLoading) {
             return
         }
-        val cached = AppConfiguration.getFreshCachedVersionSupport()
+        val cached = AppConfiguration.readUnexpiredVersionCache()
         if (!cached.isNullOrEmpty()) {
-            JarUploader.ensureVersionsLoaded()
+            JarUploader.ensureVersionSupportLoaded()
             this.versionSupportPrepared = true
             return
         }
@@ -60,7 +64,7 @@ class PublishTab : SkeletonTab() {
     }
 
     fun reloadStaging() {
-        if (this.stateHolder.workState != WorkStatus.READY) {
+        if (this.stateHolder.workState != PublishStatus.READY) {
             this.reloadPending = true
             return
         }
@@ -76,7 +80,7 @@ class PublishTab : SkeletonTab() {
         Thread({
             try {
                 val versions = AppConfiguration.getVersionSupport()
-                JarUploader.ensureVersionsLoaded()
+                JarUploader.ensureVersionSupportLoaded()
                 Platform.runLater {
                     this.versionSupportLoading = false
                     this.versionSupportPrepared = true
@@ -103,20 +107,20 @@ class PublishTab : SkeletonTab() {
         val box = HBox(8.0)
         val publishButton = Button("发布")
         publishButton.styleClass.add("primary-button")
-        val cooldownButton = CooldownButton(publishButton)
+        val cooldownButton = CooldownOverlay(publishButton)
         val cancelPublishButton = Button("取消发布")
         HBox.setHgrow(publishButton, Priority.ALWAYS)
         publishButton.maxWidth = Double.MAX_VALUE
         publishButton.onAction = {
             when (this.stateHolder.workState) {
-                WorkStatus.READY -> this.stateHolder.changeWorkState(WorkStatus.PENDING_CONFIRMATION)
-                WorkStatus.PENDING_CONFIRMATION -> this.stateHolder.changeWorkState(WorkStatus.RUNNING)
-                WorkStatus.RUNNING -> this.stateHolder.changeWorkState(WorkStatus.STOPPING)
+                PublishStatus.READY -> this.stateHolder.changeWorkState(PublishStatus.PENDING_CONFIRMATION)
+                PublishStatus.PENDING_CONFIRMATION -> this.stateHolder.changeWorkState(PublishStatus.RUNNING)
+                PublishStatus.RUNNING -> this.stateHolder.changeWorkState(PublishStatus.STOPPING)
                 else -> {}
             }
         }
         this.stateHolder.addChangeValidator {
-            if (it == WorkStatus.PENDING_CONFIRMATION) {
+            if (it == PublishStatus.PENDING_CONFIRMATION) {
                 if (!this.versionSupportPrepared) {
                     this.logWarning("版本支持列表尚未加载完成，请稍后重试！")
                     return@addChangeValidator false
@@ -132,8 +136,8 @@ class PublishTab : SkeletonTab() {
             return@addChangeValidator true
         }
         this.stateHolder.addChangeValidator {
-            if (it == WorkStatus.RUNNING) {
-                if (this.verify()) {
+            if (it == PublishStatus.RUNNING) {
+                if (this.validateMods()) {
                     return@addChangeValidator true
                 } else {
                     this.logWarning("取消发布！")
@@ -143,41 +147,41 @@ class PublishTab : SkeletonTab() {
             return@addChangeValidator true
         }
         this.stateHolder.addChangeListener {
-            publishButton.isDisable = it == WorkStatus.STOPPING
-            this.stateHolder.cancel = it == WorkStatus.STOPPING
+            publishButton.isDisable = it == PublishStatus.STOPPING
+            this.stateHolder.cancel = it == PublishStatus.STOPPING
         }
         this.stateHolder.addChangeListener {
-            publishButton.setDangerStyle(it == WorkStatus.RUNNING || it == WorkStatus.STOPPING)
+            publishButton.setDangerStyle(it == PublishStatus.RUNNING || it == PublishStatus.STOPPING)
             when (it) {
-                WorkStatus.RUNNING -> this.markStatusRunning()
-                WorkStatus.STOPPING -> this.markStatusStopping()
+                PublishStatus.RUNNING -> this.markStatusRunning()
+                PublishStatus.STOPPING -> this.markStatusStopping()
                 else -> {}
             }
             when (it) {
-                WorkStatus.READY -> {
+                PublishStatus.READY -> {
                     publishButton.text = "发布"
                 }
 
-                WorkStatus.PENDING_CONFIRMATION -> {
+                PublishStatus.PENDING_CONFIRMATION -> {
                     publishButton.text = "确认发布"
                 }
 
-                WorkStatus.RUNNING -> {
+                PublishStatus.RUNNING -> {
                     publishButton.text = "停止发布"
                 }
 
-                WorkStatus.STOPPING -> {
+                PublishStatus.STOPPING -> {
                     publishButton.text = "正在停止"
                 }
             }
         }
         this.stateHolder.addChangeListener {
-            if (it == WorkStatus.READY || it == WorkStatus.PENDING_CONFIRMATION) {
+            if (it == PublishStatus.READY || it == PublishStatus.PENDING_CONFIRMATION) {
                 this.setCurrentProceed("无")
             }
         }
         this.stateHolder.addChangeListener {
-            if (it == WorkStatus.PENDING_CONFIRMATION) {
+            if (it == PublishStatus.PENDING_CONFIRMATION) {
                 val size = this.listView.size
                 val length = size.toString().length
                 this.clearMessage()
@@ -196,28 +200,28 @@ class PublishTab : SkeletonTab() {
             }
         }
         this.stateHolder.addChangeListener {
-            if (it == WorkStatus.RUNNING) {
+            if (it == PublishStatus.RUNNING) {
                 this.publish()
             }
         }
         HBox.setHgrow(cancelPublishButton, Priority.ALWAYS)
         cancelPublishButton.onAction = {
-            this.stateHolder.changeWorkState(WorkStatus.READY)
+            this.stateHolder.changeWorkState(PublishStatus.READY)
         }
         cancelPublishButton.maxWidth = Double.MAX_VALUE
         this.stateHolder.addChangeListener {
-            cancelPublishButton.isVisible = it == WorkStatus.PENDING_CONFIRMATION
-            cancelPublishButton.isManaged = it == WorkStatus.PENDING_CONFIRMATION
+            cancelPublishButton.isVisible = it == PublishStatus.PENDING_CONFIRMATION
+            cancelPublishButton.isManaged = it == PublishStatus.PENDING_CONFIRMATION
         }
         this.stateHolder.addChangeListener {
-            if (it == WorkStatus.PENDING_CONFIRMATION) {
+            if (it == PublishStatus.PENDING_CONFIRMATION) {
                 // 防止按下发布按钮后因误触而立即确认
                 cooldownButton.startCooldown()
-            } else if (it == WorkStatus.READY) {
+            } else if (it == PublishStatus.READY) {
                 cooldownButton.finishCooldown()
             }
         }
-        this.stateHolder.changeWorkState(WorkStatus.READY)
+        this.stateHolder.changeWorkState(PublishStatus.READY)
         this.registerModFileValidator()
         cooldownButton.maxWidth = Double.MAX_VALUE
         HBox.setHgrow(cooldownButton, Priority.ALWAYS)
@@ -284,12 +288,12 @@ class PublishTab : SkeletonTab() {
         }
     }
 
-    private fun getMetadata(file: File): Metadata {
+    private fun getMetadata(file: File): ModMetadata {
         return this.fileMetadataCaches.computeIfAbsent(file) {
             try {
-                Metadata(it)
+                ModMetadata(it)
             } catch (_: Exception) {
-                Metadata(it, Unit)
+                ModMetadata(it, Unit)
             }
         }
     }
@@ -354,7 +358,7 @@ class PublishTab : SkeletonTab() {
                     else -> {}
                 }
             } finally {
-                this.stateHolder.changeWorkState(WorkStatus.READY)
+                this.stateHolder.changeWorkState(PublishStatus.READY)
                 if (this.reloadPending) {
                     this.reloadPending = false
                     this.listView.clear()
@@ -402,7 +406,7 @@ class PublishTab : SkeletonTab() {
         }
     }
 
-    private fun verify(): Boolean {
+    private fun validateMods(): Boolean {
         for (validator in this.validators) {
             if (validator()) {
                 continue
@@ -437,7 +441,7 @@ class PublishTab : SkeletonTab() {
             }
         }
         this.listView.selectionModel?.selectedItemProperty()?.addListener { _, _, newFile ->
-            if (newFile != null && this.stateHolder.workState == WorkStatus.READY) {
+            if (newFile != null && this.stateHolder.workState == PublishStatus.READY) {
                 val metadata = this.getMetadata(newFile)
                 this.clearMessage()
                 this.logMessage("标题：${metadata.subtitle}")
@@ -455,7 +459,7 @@ class PublishTab : SkeletonTab() {
                 if (
                     files != null
                     && files.filter { it.isFile && it.name.endsWith(".jar", ignoreCase = true) }.size == files.size
-                    && this.stateHolder.workState == WorkStatus.READY
+                    && this.stateHolder.workState == PublishStatus.READY
                 ) {
                     event.acceptTransferModes(TransferMode.COPY)
                 }
@@ -486,7 +490,7 @@ class PublishTab : SkeletonTab() {
             }
         }
         this.stateHolder.addChangeListener {
-            removeItem.isDisable = it != WorkStatus.READY
+            removeItem.isDisable = it != PublishStatus.READY
         }
         this.listView.addContextMenu(removeItem)
         this.listView.addContextMenu(MenuItem("打开文件所在位置").apply {
@@ -547,17 +551,17 @@ class PublishTab : SkeletonTab() {
             }
         }
         this.stateHolder.addChangeListener {
-            clear.isDisable = it != WorkStatus.READY
-            autoSelect.isDisable = it != WorkStatus.READY
-            selection.isDisable = it != WorkStatus.READY
+            clear.isDisable = it != PublishStatus.READY
+            autoSelect.isDisable = it != PublishStatus.READY
+            selection.isDisable = it != PublishStatus.READY
         }
         box.children.addAll(clear, autoSelect, selection)
         return box
     }
 
     fun requestStop() {
-        if (this.stateHolder.workState == WorkStatus.RUNNING) {
-            this.stateHolder.changeWorkState(WorkStatus.STOPPING)
+        if (this.stateHolder.workState == PublishStatus.RUNNING) {
+            this.stateHolder.changeWorkState(PublishStatus.STOPPING)
         } else {
             this.stateHolder.cancel = true
         }
@@ -583,7 +587,7 @@ class PublishTab : SkeletonTab() {
         return SwingFXUtils.toFXImage(image, null)
     }
 
-    private enum class WorkStatus {
+    private enum class PublishStatus {
         READY,
         PENDING_CONFIRMATION,
         RUNNING,

@@ -1,4 +1,6 @@
-import publish.MinecraftVersion
+package config
+
+import version.MinecraftVersion
 
 data class JavaDependRule(
     val expression: String,

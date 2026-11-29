@@ -1,6 +1,6 @@
-package publish
+package git
 
-class BranchMergeException : RuntimeException {
+class GitBranchMergeException : RuntimeException {
     constructor(
         current: String,
         other: String,

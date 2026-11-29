@@ -1,14 +1,9 @@
 package util
 
-import AppConfiguration
 import Publisher
-import meta.VersionFormats
-import org.eclipse.jgit.api.Git
-import org.eclipse.jgit.errors.RepositoryNotFoundException
-import org.eclipse.jgit.lib.BranchTrackingStatus
+import config.AppConfiguration
 import java.awt.Desktop
 import java.io.File
-import java.nio.charset.StandardCharsets
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -16,55 +11,7 @@ import java.nio.file.StandardCopyOption
 import java.util.zip.ZipInputStream
 import kotlin.io.path.absolutePathString
 import kotlin.io.path.inputStream
-import kotlin.math.max
 
-fun listBranch(path: Path): List<String> {
-    return try {
-        Git.open(path.toFile()).use { git ->
-            git.branchList().call().map { it.name.replace("refs/heads/", "") }
-        }
-    } catch (_: RepositoryNotFoundException) {
-        listOf()
-    }
-}
-
-fun listVersion(path: Path): List<String> {
-    val branches = listBranch(path)
-    val list = ArrayList<String>(branches.size)
-    for (branch in branches) {
-        if (!VersionFormats.isValid(branch)) {
-            continue
-        }
-        list.add(branch)
-    }
-    return list.sortedWith { left, right -> versionCompare(left, right) }
-}
-
-/**
- * 统计本地分支相对于其上游分支的传出提交数量，未设置上游分支（或上游分支不存在）时返回null
- */
-fun countOutgoingCommits(git: Git, branch: String): Int? {
-    return BranchTrackingStatus.of(git.repository, branch)?.aheadCount
-}
-
-fun versionCompare(s1: String, s2: String): Int {
-    val arr1 = s1.split(".")
-    val arr2 = s2.split(".")
-    val max = max(arr1.size, arr2.size)
-    for (index in 0 until max) {
-        val i1 = if (index >= arr1.size) 0 else arr1[index].toInt()
-        val i2 = if (index >= arr2.size) 0 else arr2[index].toInt()
-        val n = i1.compareTo(i2)
-        if (n != 0) {
-            return -n
-        }
-    }
-    return 0
-}
-
-/**
- * 移动文件，如果目标文件存在，比较文件内容，相同则覆盖，否则抛出异常
- */
 fun moveOrReplaceFile(from: Path, to: Path) {
     if (!from.toFile().isFile) {
         throw IllegalArgumentException("${from.absolutePathString()} is not a file")
@@ -100,7 +47,6 @@ private fun fileEquivalent(path1: Path, path2: Path): Boolean {
         return true
     }
     return try {
-        // 比较两个压缩包内的内容是否相同，字节不完全相同可能是因为压缩包内文件的属性不相同
         zipContentAsByteArrays(path1) == zipContentAsByteArrays(path2)
     } catch (_: Exception) {
         false
@@ -151,37 +97,4 @@ fun revealInFileManager(file: File) {
     } catch (e: Exception) {
         Publisher.LOGGER.warn("Cannot reveal file in file manager: ${file.absolutePath}", e)
     }
-}
-
-fun startChildProcess(
-    command: List<String>,
-    directory: File,
-    javaPath: Path,
-    logger: (String) -> Unit = {}
-): Process {
-    val list = ArrayList<String>()
-    list.add("cmd")
-    list.add("/c")
-    list.addAll(command)
-    val processBuilder = ProcessBuilder(list)
-    processBuilder.directory(directory)
-    processBuilder.redirectErrorStream(true)
-    processBuilder.environment()["JAVA_HOME"] = javaPath.absolutePathString()
-    val process = processBuilder.start()
-    Thread({
-        try {
-            process.inputStream.bufferedReader(StandardCharsets.UTF_8).use { reader ->
-                while (true) {
-                    val line = reader.readLine() ?: break
-                    logger(line)
-                }
-            }
-        } catch (e: Exception) {
-            Publisher.LOGGER.warn("Failed to read child process output: ", e)
-        }
-    }, "Child Process Output").apply {
-        this.isDaemon = true
-        this.start()
-    }
-    return process
 }

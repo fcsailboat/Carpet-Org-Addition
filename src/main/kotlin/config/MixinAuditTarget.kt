@@ -1,3 +1,5 @@
+package config
+
 /**
  * 合并分支页 Mixin审查在哪个端运行。
  */

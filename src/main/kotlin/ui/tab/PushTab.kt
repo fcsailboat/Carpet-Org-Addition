@@ -1,7 +1,7 @@
-package ui
+package ui.tab
 
-import AppConfiguration
 import Publisher
+import config.AppConfiguration
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.concurrent.Task
@@ -15,8 +15,12 @@ import javafx.scene.layout.HBox
 import javafx.scene.layout.Priority
 import javafx.util.Callback
 import org.eclipse.jgit.api.Git
+import ui.LogSeverity
+import ui.UniqueListPane
+import ui.WorkStateHolder
+import ui.WorkStatus
 import util.countOutgoingCommits
-import util.listVersion
+import util.listVersionBranches
 import java.io.File
 import java.io.IOException
 import java.nio.charset.StandardCharsets
@@ -24,7 +28,7 @@ import java.util.*
 import java.util.concurrent.TimeUnit
 
 class PushTab : SkeletonTab() {
-    private val listView = WritableUniqueListView<String>()
+    private val listView = UniqueListPane<String>()
     private val checkStates = HashMap<String, BooleanProperty>()
     private val outgoingCommitCounts = HashMap<String, Int?>()
     private var reloadPending = false
@@ -176,7 +180,7 @@ class PushTab : SkeletonTab() {
                     if (stateHolder.cancel) {
                         break
                     }
-                    logMessageLater("已推送分支：${target.branch}", LogLevel.SUCCESS, target.branch)
+                    logMessageLater("已推送分支：${target.branch}", LogSeverity.SUCCESS, target.branch)
                     updateProgress(index.toLong() + 1, totals.toLong())
                 }
             }
@@ -369,7 +373,7 @@ class PushTab : SkeletonTab() {
         }
         this.reloadPending = false
         val workingDirectory = AppConfiguration.getDefaultWorkingDirectory()
-        val versions = listVersion(workingDirectory.toPath())
+        val versions = listVersionBranches(workingDirectory.toPath())
         this.checkStates.clear()
         this.outgoingCommitCounts.clear()
         var repositoryOpened = false
@@ -425,9 +429,4 @@ class PushTab : SkeletonTab() {
         val hasUpstream: Boolean
     )
 
-    private enum class WorkStatus {
-        READY,
-        RUNNING,
-        STOPPING
-    }
 }

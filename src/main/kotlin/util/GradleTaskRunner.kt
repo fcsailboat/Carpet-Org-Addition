@@ -6,7 +6,7 @@ import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
 /**
- * 统一执行构建页和合并页的 Gradle 任务。
+ * Gradle 任务执行器。
  */
 object GradleTaskRunner {
     fun exists(workingDirectory: File, javaPath: Path, task: String): Boolean {

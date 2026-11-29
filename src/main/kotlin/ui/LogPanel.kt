@@ -61,7 +61,7 @@ class LogPanel : VBox(6.0) {
             this.entries.removeAt(0)
         }
         this.entries.add(entry)
-        if (entry.level == LogLevel.ERROR) {
+        if (entry.type == LogEntryType.NORMAL && entry.severity == LogSeverity.ERROR) {
             this.showError(entry.message)
         }
         if (this.follow.isSelected && this.matches(entry)) {
@@ -215,10 +215,10 @@ class LogPanel : VBox(6.0) {
         val query = this.searchField.text.trim().lowercase()
         val errorsOnly = this.onlyErrors.isSelected
         this.filtered.predicate = Predicate { entry ->
-            if (entry.level == LogLevel.SPACER || entry.level == LogLevel.DIVIDER) {
+            if (entry.type != LogEntryType.NORMAL) {
                 !errorsOnly && query.isEmpty()
             } else {
-                (!errorsOnly || entry.level == LogLevel.ERROR) &&
+                (!errorsOnly || entry.severity == LogSeverity.ERROR) &&
                         (query.isEmpty() ||
                                 entry.message.lowercase().contains(query) ||
                                 (entry.scope?.lowercase()?.contains(query) == true))
@@ -300,9 +300,9 @@ class LogPanel : VBox(6.0) {
         val file = chooser.showSaveDialog(window) ?: return
         try {
             Files.writeString(file.toPath(), this.buildSaveText(), StandardCharsets.UTF_8)
-            this.append(LogEntry(LocalTime.now(), LogLevel.SUCCESS, null, "日志已保存：${file.absolutePath}"))
+            this.append(LogEntry(LocalTime.now(), LogSeverity.SUCCESS, null, "日志已保存：${file.absolutePath}"))
         } catch (e: IOException) {
-            this.append(LogEntry(LocalTime.now(), LogLevel.ERROR, null, "保存日志失败：${e.message}"))
+            this.append(LogEntry(LocalTime.now(), LogSeverity.ERROR, null, "保存日志失败：${e.message}"))
         }
     }
 
@@ -319,34 +319,31 @@ class LogPanel : VBox(6.0) {
     }
 
     private fun formatEntry(entry: LogEntry): String {
-        return when (entry.level) {
-            LogLevel.SPACER -> ""
-            LogLevel.DIVIDER -> "-".repeat(70)
-            else -> {
+        return when (entry.type) {
+            LogEntryType.SPACER -> ""
+            LogEntryType.DIVIDER -> "-".repeat(70)
+            LogEntryType.NORMAL -> {
                 val scope = entry.scope?.let { "[$it] " } ?: ""
-                "[${entry.time.format(this.timeFormatter)}] [${this.levelText(entry.level)}] $scope${entry.message}"
+                "[${entry.time.format(this.timeFormatter)}] [${this.levelText(entry.severity)}] $scope${entry.message}"
             }
         }
     }
 
-    private fun levelIcon(level: LogLevel): String {
+    private fun levelIcon(level: LogSeverity): String {
         return when (level) {
-            LogLevel.INFO -> "·"
-            LogLevel.SUCCESS -> "✓"
-            LogLevel.WARNING -> "!"
-            LogLevel.ERROR -> "✗"
-            else -> ""
+            LogSeverity.INFO -> "·"
+            LogSeverity.SUCCESS -> "✓"
+            LogSeverity.WARNING -> "!"
+            LogSeverity.ERROR -> "✗"
         }
     }
 
-    private fun levelText(level: LogLevel): String {
+    private fun levelText(level: LogSeverity): String {
         return when (level) {
-            LogLevel.INFO -> "信息"
-            LogLevel.SUCCESS -> "成功"
-            LogLevel.WARNING -> "警告"
-            LogLevel.ERROR -> "错误"
-            LogLevel.DIVIDER -> "分隔"
-            LogLevel.SPACER -> ""
+            LogSeverity.INFO -> "信息"
+            LogSeverity.SUCCESS -> "成功"
+            LogSeverity.WARNING -> "警告"
+            LogSeverity.ERROR -> "错误"
         }
     }
 
@@ -416,13 +413,13 @@ class LogPanel : VBox(6.0) {
                 this.prefHeight = USE_COMPUTED_SIZE
                 return
             }
-            if (item.level == LogLevel.SPACER) {
+            if (item.type == LogEntryType.SPACER) {
                 this.text = null
                 this.graphic = null
                 this.prefHeight = 8.0
                 return
             }
-            if (item.level == LogLevel.DIVIDER) {
+            if (item.type == LogEntryType.DIVIDER) {
                 this.text = null
                 this.graphic = this.dividerBox
                 this.prefHeight = USE_COMPUTED_SIZE
@@ -434,7 +431,7 @@ class LogPanel : VBox(6.0) {
             this.levelLabel.isVisible = true
             this.levelLabel.isManaged = true
             this.timeLabel.text = item.time.format(this@LogPanel.timeFormatter)
-            this.levelLabel.text = this@LogPanel.levelIcon(item.level)
+            this.levelLabel.text = this@LogPanel.levelIcon(item.severity)
             this.levelLabel.styleClass.removeAll(
                 listOf(
                     "log-level-info",
@@ -443,7 +440,7 @@ class LogPanel : VBox(6.0) {
                     "log-level-error"
                 )
             )
-            this.levelLabel.styleClass.add("log-level-${item.level.name.lowercase()}")
+            this.levelLabel.styleClass.add("log-level-${item.severity.name.lowercase()}")
             if (item.scope == null) {
                 this.scopeLabel.text = null
                 this.scopeLabel.isVisible = false

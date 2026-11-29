@@ -1,7 +1,8 @@
-package ui
+package ui.tab
 
-import AppConfiguration
 import Publisher
+import config.AppConfiguration
+import git.GitBranch
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.concurrent.Task
@@ -12,16 +13,16 @@ import javafx.scene.layout.HBox
 import javafx.scene.layout.Priority
 import javafx.scene.layout.VBox
 import org.eclipse.jgit.api.Git
-import publish.Branch
-import publish.MinecraftVersion
+import ui.*
 import util.GradleTaskRunner
+import version.MinecraftVersion
 import java.io.IOException
 import java.nio.file.Path
 import kotlin.jvm.optionals.getOrNull
 
 class MergeBranchTab : SkeletonTab() {
-    private val listView = WritableUniqueListView<Branch>()
-    private val checkStates = HashMap<Branch, BooleanProperty>()
+    private val listView = UniqueListPane<GitBranch>()
+    private val checkStates = HashMap<GitBranch, BooleanProperty>()
     private var git: Git? = null
     private var reloadPending = false
     private val stateHolder = WorkStateHolder(WorkStatus.READY)
@@ -80,7 +81,7 @@ class MergeBranchTab : SkeletonTab() {
         button.styleClass.add("primary-button")
         this.stateHolder.addChangeValidator {
             if (it == WorkStatus.RUNNING) {
-                if (this.isOrdered()) {
+                if (this.areBranchesInVersionOrder()) {
                     return@addChangeValidator true
                 }
                 val alert = Alert(Alert.AlertType.CONFIRMATION)
@@ -266,7 +267,7 @@ class MergeBranchTab : SkeletonTab() {
         return AppConfiguration.getJavaPath(javaVersion)
     }
 
-    private fun isOrdered(): Boolean {
+    private fun areBranchesInVersionOrder(): Boolean {
         val list = this.getCheckedBranches()
         for (i in 0 until list.size - 1) {
             val current = list[i]
@@ -278,7 +279,7 @@ class MergeBranchTab : SkeletonTab() {
         return true
     }
 
-    private fun getCheckedBranches(): List<Branch> =
+    private fun getCheckedBranches(): List<GitBranch> =
         this.listView.toList().filter { branch -> branch.isChecked() }
 
     private fun addBranchList() {
@@ -305,7 +306,7 @@ class MergeBranchTab : SkeletonTab() {
             }
         }
         val button = Button("自动排序")
-        button.onAction = { this.listView.sort { o1, o2 -> comparator(o1, o2) } }
+        button.onAction = { this.listView.sort { o1, o2 -> compareBranches(o1, o2) } }
         this.stateHolder.addChangeListener {
             val disable = it != WorkStatus.READY
             button.isDisable = disable
@@ -315,7 +316,7 @@ class MergeBranchTab : SkeletonTab() {
         this.addListPanel("选择分支", this.listView, button)
     }
 
-    private fun comparator(o1: Branch, o2: Branch): Int {
+    private fun compareBranches(o1: GitBranch, o2: GitBranch): Int {
         if (o1.isChecked() && !o2.isChecked()) {
             return -1
         }
@@ -328,7 +329,7 @@ class MergeBranchTab : SkeletonTab() {
         return 0
     }
 
-    private fun Branch.isChecked(): Boolean {
+    private fun GitBranch.isChecked(): Boolean {
         return checkStates[this]?.get() ?: false
     }
 
@@ -345,7 +346,7 @@ class MergeBranchTab : SkeletonTab() {
         try {
             val repository = Git.open(workingDirectory)
             this.git = repository
-            this.listView.addAll(Branch.listLocalBranch(repository))
+            this.listView.addAll(GitBranch.listLocalBranch(repository))
         } catch (e: IOException) {
             this.listView.clear()
             Publisher.LOGGER.error("无法打开Git仓库：${workingDirectory.absolutePath}", e)
@@ -360,7 +361,7 @@ class MergeBranchTab : SkeletonTab() {
             }
         }
         this.listView.sort { o1, o2 ->
-            comparator(o1, o2)
+            compareBranches(o1, o2)
         }
     }
 
@@ -377,9 +378,4 @@ class MergeBranchTab : SkeletonTab() {
         }
     }
 
-    private enum class WorkStatus {
-        READY,
-        RUNNING,
-        STOPPING
-    }
 }

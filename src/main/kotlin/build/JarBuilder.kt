@@ -1,7 +1,7 @@
-package publish
+package build
 
-import AppConfiguration
 import Publisher
+import config.AppConfiguration
 import org.eclipse.jgit.api.Git
 import util.copyOrReplaceFile
 import util.moveOrReplaceFile
@@ -35,7 +35,7 @@ class JarBuilder {
     }
 
     private fun copyToStaging() {
-        val files = AppConfiguration.getBuildOutput(this.workingDirectory).listFiles()
+        val files = AppConfiguration.getBuildOutputDirectory(this.workingDirectory).listFiles()
             ?: throw IllegalArgumentException("构建输出目录不存在")
         val jars = files.filter { file ->
             file.isFile && "sources" !in file.name && file.name.endsWith(".jar")
@@ -52,7 +52,7 @@ class JarBuilder {
     }
 
     private fun archive() {
-        val output = AppConfiguration.getBuildOutput(this.workingDirectory)
+        val output = AppConfiguration.getBuildOutputDirectory(this.workingDirectory)
         val archive = File(output, "archive")
         if (!archive.exists()) {
             archive.mkdirs()
@@ -65,9 +65,6 @@ class JarBuilder {
         }
     }
 
-    /**
-     * 切换至当前分支
-     */
     private fun switch() {
         this.logger("切换到${this.branch}分支")
         this.git.checkout().setName(this.branch).call()

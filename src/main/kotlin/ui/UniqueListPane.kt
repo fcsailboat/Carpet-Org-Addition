@@ -12,7 +12,7 @@ import javafx.scene.text.TextAlignment
 import javafx.util.Callback
 import java.util.function.Predicate
 
-class WritableUniqueListView<T> : VBox(), Iterable<T> {
+class UniqueListPane<T> : VBox(), Iterable<T> {
     private val observableList: ObservableList<T> = FXCollections.observableArrayList()
     private val listView: ListView<T> = ListView(this.observableList)
     private val deduplicator = HashSet<T>()

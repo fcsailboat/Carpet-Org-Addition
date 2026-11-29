@@ -1,13 +1,13 @@
-package publish
+package git
 
-import meta.VersionFormats
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.MergeResult
 import org.eclipse.jgit.api.ResetCommand
 import org.eclipse.jgit.errors.RepositoryNotFoundException
 import org.eclipse.jgit.lib.Ref
+import version.VersionBranchName
 
-class Branch {
+class GitBranch {
     private val git: Git
     private val ref: () -> Ref
     val name: String
@@ -19,10 +19,10 @@ class Branch {
     }
 
     private fun isValidBranch(): Boolean {
-        return VersionFormats.isValid(this.name)
+        return VersionBranchName.isValid(this.name)
     }
 
-    fun acceptMerge(other: Branch, logger: (String) -> Unit): Boolean {
+    fun acceptMerge(other: GitBranch, logger: (String) -> Unit): Boolean {
         if (this.name == other.name) {
             throw IllegalArgumentException("分支不应与自身合并")
         }
@@ -57,24 +57,24 @@ class Branch {
                 }
 
                 MergeResult.MergeStatus.FAST_FORWARD_SQUASHED, MergeResult.MergeStatus.MERGED_SQUASHED, MergeResult.MergeStatus.MERGED_SQUASHED_NOT_COMMITTED -> {
-                    throw BranchMergeException(this.name, other.name, "已合并，但未提交")
+                    throw GitBranchMergeException(this.name, other.name, "已合并，但未提交")
                 }
 
                 MergeResult.MergeStatus.CONFLICTING -> {
-                    throw BranchMergeException(this.name, other.name, "合并冲突，需手动处理")
+                    throw GitBranchMergeException(this.name, other.name, "合并冲突，需手动处理")
                 }
 
                 MergeResult.MergeStatus.ABORTED, MergeResult.MergeStatus.FAILED, MergeResult.MergeStatus.NOT_SUPPORTED -> {
-                    throw BranchMergeException(this.name, other.name, "合并失败")
+                    throw GitBranchMergeException(this.name, other.name, "合并失败")
                 }
 
                 MergeResult.MergeStatus.MERGED_NOT_COMMITTED -> {
-                    throw BranchMergeException(this.name, other.name, "可以合并，但无法提交")
+                    throw GitBranchMergeException(this.name, other.name, "可以合并，但无法提交")
                 }
 
                 MergeResult.MergeStatus.CHECKOUT_CONFLICT -> {
                     reset = false
-                    throw BranchMergeException(
+                    throw GitBranchMergeException(
                         this.name,
                         other.name,
                         "存在签出冲突，检查工作区状态，提交或暂存本地修改后重试"
@@ -99,7 +99,7 @@ class Branch {
         if (other == null || javaClass != other.javaClass) {
             return false
         }
-        other as Branch
+        other as GitBranch
         return name == other.name
     }
 
@@ -108,12 +108,12 @@ class Branch {
     }
 
     companion object {
-        fun listLocalBranch(git: Git): List<Branch> {
+        fun listLocalBranch(git: Git): List<GitBranch> {
             return try {
                 git.branchList()
                     .call()
                     .filter { it.name.startsWith("refs/heads/") }
-                    .map { Branch(git, it.name) }
+                    .map { GitBranch(git, it.name) }
                     .filter { it.isValidBranch() }
             } catch (_: RepositoryNotFoundException) {
                 listOf()

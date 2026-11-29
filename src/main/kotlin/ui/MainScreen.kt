@@ -1,7 +1,7 @@
 package ui
 
-import AppConfiguration
 import Publisher
+import config.AppConfiguration
 import javafx.application.Application
 import javafx.geometry.Insets
 import javafx.geometry.Pos
@@ -17,6 +17,11 @@ import javafx.scene.layout.VBox
 import javafx.scene.layout.VBox.setVgrow
 import javafx.scene.text.Font
 import javafx.stage.Stage
+import ui.settings.SettingsDialog
+import ui.tab.BuildTab
+import ui.tab.MergeBranchTab
+import ui.tab.PublishTab
+import ui.tab.PushTab
 
 class MainScreen : Application() {
     private var buildTab: BuildTab? = null

@@ -3,6 +3,7 @@ package publish
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
+import version.MinecraftVersion
 import java.io.File
 import java.time.Instant
 import java.time.ZoneOffset
@@ -10,7 +11,7 @@ import java.time.format.DateTimeFormatter
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 
-class Metadata {
+class ModMetadata {
     val file: File
     val version: String
     val mcVersion: MinecraftVersion
@@ -95,7 +96,7 @@ class Metadata {
         return Instant.ofEpochMilli(this.timestamp).atZone(ZoneOffset.UTC).format(TIME_PRINT_FORMATTER)
     }
 
-    operator fun compareTo(other: Metadata): Int {
+    operator fun compareTo(other: ModMetadata): Int {
         if (this === other) {
             return 0
         }
@@ -114,7 +115,7 @@ class Metadata {
             return true
         }
         if (this.javaClass == other.javaClass) {
-            return this.file == (other as Metadata).file
+            return this.file == (other as ModMetadata).file
         }
         return false
     }

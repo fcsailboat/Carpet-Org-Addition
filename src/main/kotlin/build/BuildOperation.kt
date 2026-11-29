@@ -1,5 +1,7 @@
+package build
+
 /**
- * 构建页可执行的操作。
+ * 构建相关操作。
  */
 sealed class BuildOperation(val displayName: String) {
     /**

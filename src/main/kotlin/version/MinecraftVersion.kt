@@ -1,4 +1,4 @@
-package publish
+package version
 
 class MinecraftVersion {
     private val type: Int

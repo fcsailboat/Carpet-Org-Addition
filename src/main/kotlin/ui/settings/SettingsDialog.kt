@@ -1,10 +1,6 @@
-package ui
+package ui.settings
 
-import AppConfiguration
-import AppSettings
-import JavaDependRule
-import MixinAuditTarget
-import StagingConflictStrategy
+import config.*
 import javafx.collections.FXCollections
 import javafx.event.ActionEvent
 import javafx.geometry.Insets
@@ -18,8 +14,10 @@ import javafx.stage.DirectoryChooser
 import javafx.stage.Modality
 import javafx.stage.Window
 import javafx.util.StringConverter
-import meta.VersionFormats
-import publish.MinecraftVersion
+import ui.DialogStyler
+import ui.SmoothScroll
+import version.MinecraftVersion
+import version.VersionBranchName
 import java.awt.Desktop
 import java.io.File
 import java.nio.file.Path
@@ -423,7 +421,7 @@ class SettingsDialog(private val owner: Window) {
                 .filter { it.isNotEmpty() }
                 .distinct()
             val invalidVersion = selectionVersions.firstOrNull {
-                !VersionFormats.isValid(it)
+                !VersionBranchName.isValid(it)
             }
             if (invalidVersion != null) {
                 return fail("默认勾选版本不合法：$invalidVersion")
@@ -585,7 +583,7 @@ class SettingsDialog(private val owner: Window) {
     }
 
     private fun findUncoveredVersions(rules: List<JavaDependRule>): List<String> {
-        val known = AppConfiguration.getCachedVersionSupport()
+        val known = AppConfiguration.readVersionCache()
         if (!known.isNullOrEmpty()) {
             val uncovered = known.asSequence()
                 .mapNotNull { value ->

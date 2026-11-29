@@ -8,7 +8,7 @@ import javafx.scene.layout.Priority
 import javafx.scene.layout.StackPane
 import javafx.util.Duration
 
-class CooldownButton : HBox {
+class CooldownOverlay : HBox {
     private val pane: StackPane = StackPane()
     private var animation: Timeline? = null
     private val playing: Boolean get() = this.animation?.status == Animation.Status.RUNNING

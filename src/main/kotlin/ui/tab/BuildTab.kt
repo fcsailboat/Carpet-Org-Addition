@@ -1,9 +1,10 @@
-package ui
+package ui.tab
 
-import AppConfiguration
-import BuildOperation
 import Publisher
-import StagingConflictStrategy
+import build.BuildOperation
+import build.JarBuilder
+import config.AppConfiguration
+import config.StagingConflictStrategy
 import javafx.application.Platform
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
@@ -20,16 +21,16 @@ import javafx.scene.layout.Priority
 import javafx.util.Callback
 import javafx.util.StringConverter
 import org.eclipse.jgit.api.Git
-import publish.JarBuilder
+import ui.*
 import util.GradleTaskRunner
 import util.archiveStagingFile
-import util.listVersion
+import util.listVersionBranches
 import java.io.File
 import java.nio.file.Path
 
 
 class BuildTab : SkeletonTab() {
-    private val listView = WritableUniqueListView<String>()
+    private val listView = UniqueListPane<String>()
     private val checkStates = HashMap<String, BooleanProperty>()
     private val stateHolder = WorkStateHolder(WorkStatus.READY)
     private val operationBox = ComboBox(
@@ -123,7 +124,7 @@ class BuildTab : SkeletonTab() {
             this.reloadPending = true
             return
         }
-        val versions = listVersion(AppConfiguration.getDefaultWorkingDirectory().toPath())
+        val versions = listVersionBranches(AppConfiguration.getDefaultWorkingDirectory().toPath())
         checkStates.clear()
         for (version in AppConfiguration.getDefaultSelectionVersions()) {
             checkStates[version] = SimpleBooleanProperty(true)
@@ -308,7 +309,7 @@ class BuildTab : SkeletonTab() {
                     } finally {
                         if (AppConfiguration.isRestoreBranchAfterTest()) {
                             if (originalBranch == null) {
-                                logMessageLater("原工作区不在分支上，无法恢复", LogLevel.WARNING)
+                                logMessageLater("原工作区不在分支上，无法恢复", LogSeverity.WARNING)
                             } else {
                                 this@BuildTab.restoreBranch(workingDirectory, originalBranch)
                             }
@@ -409,7 +410,7 @@ class BuildTab : SkeletonTab() {
                 logMessageLater("已恢复原分支：$branch")
             }
         } catch (e: Exception) {
-            logMessageLater("恢复原分支失败：${e.message}", LogLevel.ERROR)
+            logMessageLater("恢复原分支失败：${e.message}", LogSeverity.ERROR)
             Publisher.LOGGER.error("Cannot restore branch: ", e)
         }
     }
@@ -492,12 +493,6 @@ class BuildTab : SkeletonTab() {
 
     private fun String.isChecked(): Boolean {
         return checkStates[this]?.value ?: false
-    }
-
-    private enum class WorkStatus {
-        READY,
-        RUNNING,
-        STOPPING
     }
 
     private companion object {

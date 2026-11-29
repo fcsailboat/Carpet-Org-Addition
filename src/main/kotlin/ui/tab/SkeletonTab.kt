@@ -1,4 +1,4 @@
-package ui
+package ui.tab
 
 import javafx.animation.Interpolator
 import javafx.animation.KeyFrame
@@ -19,6 +19,10 @@ import javafx.scene.paint.Stop
 import javafx.scene.shape.Rectangle
 import javafx.scene.text.TextAlignment
 import javafx.util.Duration
+import ui.LogEntry
+import ui.LogEntryType
+import ui.LogPanel
+import ui.LogSeverity
 import java.text.DecimalFormat
 import java.time.LocalTime
 import kotlin.math.abs
@@ -342,10 +346,11 @@ abstract class SkeletonTab : VBox() {
 
     protected fun logMessage(
         message: String,
-        level: LogLevel = LogLevel.INFO,
-        scope: String? = null
+        severity: LogSeverity = LogSeverity.INFO,
+        scope: String? = null,
+        type: LogEntryType = LogEntryType.NORMAL
     ) {
-        val entry = LogEntry(LocalTime.now(), level, scope, message)
+        val entry = LogEntry(LocalTime.now(), severity, scope, message, type)
         if (Platform.isFxApplicationThread()) {
             this.logPanel.append(entry)
         } else {
@@ -357,29 +362,30 @@ abstract class SkeletonTab : VBox() {
 
     protected fun logMessageLater(
         message: String,
-        level: LogLevel = LogLevel.INFO,
-        scope: String? = null
+        severity: LogSeverity = LogSeverity.INFO,
+        scope: String? = null,
+        type: LogEntryType = LogEntryType.NORMAL
     ) {
-        val entry = LogEntry(LocalTime.now(), level, scope, message)
+        val entry = LogEntry(LocalTime.now(), severity, scope, message, type)
         Platform.runLater {
             this.logPanel.append(entry)
         }
     }
 
     protected fun logSuccess(message: String, scope: String? = null) {
-        this.logMessage(message, LogLevel.SUCCESS, scope)
+        this.logMessage(message, LogSeverity.SUCCESS, scope)
     }
 
     protected fun logWarning(message: String, scope: String? = null) {
-        this.logMessage(message, LogLevel.WARNING, scope)
+        this.logMessage(message, LogSeverity.WARNING, scope)
     }
 
     protected fun logError(message: String, scope: String? = null) {
-        this.logMessage(message, LogLevel.ERROR, scope)
+        this.logMessage(message, LogSeverity.ERROR, scope)
     }
 
     protected fun logDividingLineLater() {
-        this.logMessageLater("", LogLevel.DIVIDER)
+        this.logMessageLater("", type = LogEntryType.DIVIDER)
     }
 
     protected fun clearMessage() {
@@ -393,7 +399,7 @@ abstract class SkeletonTab : VBox() {
     }
 
     protected fun logEmptyMessage() {
-        this.logMessage("", LogLevel.SPACER)
+        this.logMessage("", type = LogEntryType.SPACER)
     }
 
     protected fun setProgress(progress: Double, max: Int) {

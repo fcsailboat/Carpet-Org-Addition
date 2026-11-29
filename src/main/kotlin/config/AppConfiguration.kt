@@ -1,8 +1,11 @@
+package config
+
+import Publisher
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
-import publish.MinecraftVersion
+import version.MinecraftVersion
 import java.io.BufferedInputStream
 import java.io.File
 import java.net.URI
@@ -139,7 +142,7 @@ class AppConfiguration {
             return Path.of(path).toFile().absoluteFile.normalize()
         }
 
-        fun getBuildOutput(workingDirectory: File): File {
+        fun getBuildOutputDirectory(workingDirectory: File): File {
             return File(workingDirectory, "build/libs")
         }
 
@@ -207,7 +210,7 @@ class AppConfiguration {
             return { version -> rule.contains(MinecraftVersion(version)) }
         }
 
-        fun getFreshCachedVersionSupport(): List<String>? {
+        fun readUnexpiredVersionCache(): List<String>? {
             val file = File(this.getConfigDirectory(), "cache.json")
             if (!file.isFile) {
                 return null
@@ -228,7 +231,7 @@ class AppConfiguration {
             }
         }
 
-        fun getCachedVersionSupport(): List<String>? {
+        fun readVersionCache(): List<String>? {
             val file = File(this.getConfigDirectory(), "cache.json")
             if (!file.isFile) {
                 return null
@@ -246,7 +249,7 @@ class AppConfiguration {
         }
 
         fun getVersionSupport(): List<String> {
-            val cached = this.getFreshCachedVersionSupport()
+            val cached = this.readUnexpiredVersionCache()
             if (!cached.isNullOrEmpty()) {
                 return cached
             }
