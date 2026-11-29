@@ -10,6 +10,8 @@ import javafx.concurrent.Worker
 import javafx.scene.Node
 import javafx.scene.control.*
 import javafx.scene.control.cell.CheckBoxListCell
+import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyEvent
 import javafx.scene.layout.HBox
 import javafx.scene.layout.Priority
 import javafx.util.Callback
@@ -30,6 +32,7 @@ class BuildTab : SkeletonTab() {
     init {
         this.addCurrentProceed()
         this.addVersionList()
+        this.installSelectionShortcuts()
         this.addStartButton()
         this.addSkipTestsCheckBox()
         this.addProgressBar("构建进度")
@@ -80,6 +83,44 @@ class BuildTab : SkeletonTab() {
         }
         this.listView.clear()
         this.listView.addAll(versions)
+    }
+
+    private fun installSelectionShortcuts() {
+        this.addEventFilter(KeyEvent.KEY_PRESSED) { event ->
+            if (this.scene?.focusOwner is TextInputControl) {
+                return@addEventFilter
+            }
+            if (!event.isControlDown) {
+                return@addEventFilter
+            }
+            val clearAll = event.code == KeyCode.A && event.isShiftDown
+            val selectAll = event.code == KeyCode.A && !event.isShiftDown
+            val invert = event.code == KeyCode.I && !event.isShiftDown
+            if (!clearAll && !selectAll && !invert) {
+                return@addEventFilter
+            }
+            if (this.stateHolder.workState == WorkStatus.READY) {
+                when {
+                    clearAll -> this.setAllVersionsSelected(false)
+                    selectAll -> this.setAllVersionsSelected(true)
+                    else -> this.invertVersionSelection()
+                }
+            }
+            event.consume()
+        }
+    }
+
+    private fun setAllVersionsSelected(selected: Boolean) {
+        for (version in this.listView.toList()) {
+            this.checkStates.getOrPut(version) { SimpleBooleanProperty(false) }.value = selected
+        }
+    }
+
+    private fun invertVersionSelection() {
+        for (version in this.listView.toList()) {
+            val property = this.checkStates.getOrPut(version) { SimpleBooleanProperty(false) }
+            property.value = !property.value
+        }
     }
 
     private fun addStartButton() {
