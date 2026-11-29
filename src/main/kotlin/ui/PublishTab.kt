@@ -36,7 +36,7 @@ class PublishTab : SkeletonTab() {
         this.addCurrentProceed()
         this.addFileListPanel()
         this.addPublishButton()
-        this.addProgressBar("发布进度")
+        this.addProgressBar("进度")
         this.stateHolder.addChangeListener {
             this.setProgressAnimationActive(it == WorkStatus.RUNNING)
         }

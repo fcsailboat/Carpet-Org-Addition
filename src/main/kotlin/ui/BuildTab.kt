@@ -1,10 +1,13 @@
 package ui
 
 import AppConfiguration
+import BuildOperation
+import Publisher
 import StagingConflictStrategy
 import javafx.application.Platform
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
+import javafx.collections.FXCollections
 import javafx.concurrent.Task
 import javafx.concurrent.Worker
 import javafx.scene.Node
@@ -15,16 +18,23 @@ import javafx.scene.input.KeyEvent
 import javafx.scene.layout.HBox
 import javafx.scene.layout.Priority
 import javafx.util.Callback
+import javafx.util.StringConverter
 import org.eclipse.jgit.api.Git
 import publish.JarBuilder
 import util.archiveStagingFile
 import util.listVersion
+import util.startChildProcess
+import java.io.File
+import java.util.concurrent.TimeUnit
 
 
 class BuildTab : SkeletonTab() {
     private val listView = WritableUniqueListView<String>()
     private val checkStates = HashMap<String, BooleanProperty>()
     private val stateHolder = WorkStateHolder(WorkStatus.READY)
+    private val operationBox = ComboBox(
+        FXCollections.observableArrayList(BuildOperation.entries)
+    )
     private val skipTests = CheckBox("跳过单元测试").apply {
         this.isSelected = AppConfiguration.getDefaultSkipTests()
     }
@@ -33,9 +43,10 @@ class BuildTab : SkeletonTab() {
         this.addCurrentProceed()
         this.addVersionList()
         this.installSelectionShortcuts()
+        this.addOperationSelector()
         this.addStartButton()
         this.addSkipTestsCheckBox()
-        this.addProgressBar("构建进度")
+        this.addProgressBar("进度")
         this.stateHolder.addChangeListener {
             this.setProgressAnimationActive(it == WorkStatus.RUNNING)
         }
@@ -46,9 +57,18 @@ class BuildTab : SkeletonTab() {
         val box = HBox()
         box.children.add(this.skipTests)
         this.stateHolder.addChangeListener {
-            this.skipTests.isDisable = it != WorkStatus.READY
+            this.updateSkipTestsState()
         }
+        this.operationBox.valueProperty().addListener { _, _, _ ->
+            this.updateSkipTestsState()
+        }
+        this.updateSkipTestsState()
         this.leftBox.children.add(box)
+    }
+
+    private fun updateSkipTestsState() {
+        this.skipTests.isDisable = this.stateHolder.workState != WorkStatus.READY ||
+                this.operationBox.value != BuildOperation.BUILD
     }
 
     private fun addVersionList() {
@@ -73,6 +93,28 @@ class BuildTab : SkeletonTab() {
         }
         this.listView.setPlaceholder("未找到版本分支，请检查设置中的工作目录")
         this.addListPanel("选择版本", this.listView)
+    }
+
+    private fun addOperationSelector() {
+        this.operationBox.converter = object : StringConverter<BuildOperation>() {
+            override fun toString(operation: BuildOperation?): String {
+                return operation?.displayName ?: ""
+            }
+
+            override fun fromString(string: String?): BuildOperation? {
+                return BuildOperation.entries.firstOrNull { it.displayName == string }
+            }
+        }
+        this.operationBox.value = BuildOperation.BUILD
+        this.operationBox.maxWidth = Double.MAX_VALUE
+        this.operationBox.tooltip = Tooltip("选择构建、Mixin审查、运行客户端或运行服务端")
+        val label = Label("操作")
+        val box = HBox(8.0, label, this.operationBox)
+        HBox.setHgrow(this.operationBox, Priority.ALWAYS)
+        this.stateHolder.addChangeListener {
+            this.operationBox.isDisable = it != WorkStatus.READY
+        }
+        this.leftBox.children.add(box)
     }
 
     override fun onFileChooserUpdate() {
@@ -127,6 +169,9 @@ class BuildTab : SkeletonTab() {
         val box = HBox()
         val button = Button()
         button.styleClass.add("primary-button")
+        fun updateText() {
+            button.text = this.startButtonText(this.stateHolder.workState)
+        }
         box.children.add(button)
         HBox.setHgrow(button, Priority.ALWAYS)
         button.maxWidth = Double.MAX_VALUE
@@ -150,45 +195,47 @@ class BuildTab : SkeletonTab() {
                 WorkStatus.STOPPING -> this.markStatusStopping()
                 else -> {}
             }
-            when (it) {
-                WorkStatus.READY -> {
-                    button.text = "开始构建"
-                }
-
-                WorkStatus.RUNNING -> {
-                    button.text = "停止构建"
-                }
-
-                WorkStatus.STOPPING -> {
-                    button.text = "正在停止..."
-                }
-            }
+            updateText()
         }
         this.stateHolder.changeWorkState(WorkStatus.READY)
+        updateText()
         button.setOnAction {
             when (this.stateHolder.workState) {
                 WorkStatus.RUNNING -> this.stateHolder.changeWorkState(WorkStatus.STOPPING)
-                WorkStatus.READY -> this.startBuildTask()
+                WorkStatus.READY -> this.startTask()
                 else -> {}
             }
         }
         this.leftBox.children.add(box)
     }
 
-    private fun startBuildTask() {
+    private fun startButtonText(state: WorkStatus): String {
+        return when (state) {
+            WorkStatus.READY -> "开始"
+            WorkStatus.RUNNING -> "停止"
+            WorkStatus.STOPPING -> "正在停止..."
+        }
+    }
+
+    private fun startTask() {
+        val operation = this.operationBox.value ?: BuildOperation.BUILD
         val list = this.listView.toList().stream().filter { it.isChecked() }.toList().reversed()
         if (list.isEmpty()) {
             this.logWarning("未选择任何版本！")
             return
         }
-        if (this.handleStaging()) {
-            this.stateHolder.changeWorkState(WorkStatus.RUNNING)
-            this.stateHolder.cancel = false
-            val totals = list.size
-            val task = object : Task<Unit>() {
-                override fun call() {
-                    updateProgress(0L, totals.toLong())
-                    val workingDirectory = AppConfiguration.getDefaultWorkingDirectory()
+        if (operation.isBuild && !this.handleStaging()) {
+            return
+        }
+        this.stateHolder.changeWorkState(WorkStatus.RUNNING)
+        this.stateHolder.cancel = false
+        val totals = list.size
+        val skipTests = this.skipTests.isSelected
+        val task = object : Task<Unit>() {
+            override fun call() {
+                updateProgress(0L, totals.toLong())
+                val workingDirectory = AppConfiguration.getDefaultWorkingDirectory()
+                if (operation.isBuild) {
                     Git.open(workingDirectory).use { git ->
                         for ((index, version) in list.withIndex()) {
                             if (stateHolder.cancel) {
@@ -201,42 +248,168 @@ class BuildTab : SkeletonTab() {
                                 git,
                                 workingDirectory,
                                 version,
-                                skipTests.isSelected
+                                skipTests
                             ) { logMessageLater(it, scope = version) }
                             builder.run()
                             updateProgress(index.toLong() + 1, totals.toLong())
                         }
                     }
+                    return
                 }
-            }
-            task.progressProperty().addListener { _, _, newValue ->
-                this.setProgress(newValue.toDouble(), totals)
-            }
-            task.messageProperty().addListener { _, _, newValue ->
-                this.setCurrentProceed(newValue)
-            }
-            task.addFinishedListener {
+                val originalBranch = try {
+                    Git.open(workingDirectory).use { it.repository.branch }
+                } catch (e: Exception) {
+                    throw IllegalStateException("无法读取当前分支", e)
+                }
                 try {
-                    when (it) {
-                        Worker.State.SUCCEEDED -> {
-                            if (this.stateHolder.cancel) {
-                                this.logWarning("构建已停止！")
-                            } else {
-                                this.logSuccess("构建完成！")
-                            }
+                    for ((index, version) in list.withIndex()) {
+                        if (stateHolder.cancel) {
+                            break
                         }
-
-                        Worker.State.FAILED -> {
-                            this.logError("错误: ${task.exception?.asString()}")
+                        updateMessage(version)
+                        logEmptyMessage()
+                        logDividingLineLater()
+                        logMessageLater("正在切换到${version}分支", scope = version)
+                        Git.open(workingDirectory).use { git ->
+                            git.checkout().setName(version).call()
                         }
+                        logMessageLater("已切换到${version}分支", scope = version)
+                        val exitCode = when (operation) {
+                            BuildOperation.RUN_CLIENT -> this@BuildTab.runGradleTask("runClient", version)
+                            BuildOperation.RUN_SERVER -> this@BuildTab.runGradleTask("runServer", version)
+                            BuildOperation.MIXIN_AUDIT_CLIENT,
+                            BuildOperation.MIXIN_AUDIT_SERVER ->
+                                this@BuildTab.runAudit(operation, version)
 
-                        else -> {}
+                            BuildOperation.BUILD -> error("unreachable")
+                        }
+                        if (exitCode == null) {
+                            break
+                        }
+                        if (exitCode != 0) {
+                            throw IllegalStateException("${operation.displayName}异常终止，退出码：$exitCode")
+                        }
+                        logMessageLater("完成", scope = version)
+                        updateProgress(index.toLong() + 1, totals.toLong())
                     }
                 } finally {
-                    this.stateHolder.changeWorkState(WorkStatus.READY)
+                    if (AppConfiguration.isRestoreBranchAfterTest()) {
+                        if (originalBranch == null) {
+                            logMessageLater("原工作区不在分支上，无法恢复", LogLevel.WARNING)
+                        } else {
+                            this@BuildTab.restoreBranch(workingDirectory, originalBranch)
+                        }
+                    }
                 }
             }
-            Thread(task, "Build Worker").start()
+        }
+        task.progressProperty().addListener { _, _, newValue ->
+            this.setProgress(newValue.toDouble(), totals)
+        }
+        task.messageProperty().addListener { _, _, newValue ->
+            this.setCurrentProceed(newValue)
+        }
+        task.addFinishedListener {
+            try {
+                when (it) {
+                    Worker.State.SUCCEEDED -> {
+                        if (this.stateHolder.cancel) {
+                            this.logWarning("任务已停止！")
+                        } else {
+                            this.logSuccess(this.successMessage(operation))
+                        }
+                    }
+
+                    Worker.State.FAILED -> {
+                        this.logError("错误: ${task.exception?.asString()}")
+                    }
+
+                    else -> {}
+                }
+            } finally {
+                this.stateHolder.changeWorkState(WorkStatus.READY)
+            }
+        }
+        Thread(task, "Build Worker").start()
+    }
+
+    private fun successMessage(operation: BuildOperation): String {
+        return when (operation) {
+            BuildOperation.BUILD -> "构建完成！"
+            BuildOperation.RUN_CLIENT -> "客户端测试完成！"
+            BuildOperation.RUN_SERVER -> "服务端测试完成！"
+            BuildOperation.MIXIN_AUDIT_CLIENT,
+            BuildOperation.MIXIN_AUDIT_SERVER -> "Mixin审查完成！"
+        }
+    }
+
+    private fun runAudit(operation: BuildOperation, version: String): Int? {
+        val auditTask = operation.gradleTask ?: return null
+        if (!this.hasGradleTask(auditTask, version)) {
+            throw IllegalStateException("未找到${operation.displayName}任务：$auditTask")
+        }
+        this.logMessageLater("正在执行${operation.displayName}", scope = version)
+        val exitCode = this.runGradleTask(auditTask, version)
+        if (exitCode != null && exitCode != 0) {
+            throw IllegalStateException("${operation.displayName}失败，退出码：$exitCode")
+        }
+        return exitCode
+    }
+
+    private fun hasGradleTask(task: String, version: String): Boolean {
+        val directory = AppConfiguration.getDefaultWorkingDirectory()
+        val javaVersion = AppConfiguration.getJavaDependVersion(version)
+        val javaPath = AppConfiguration.getJavaPath(javaVersion)
+        val process = try {
+            startChildProcess(
+                listOf("gradlew", "-q", "help", "--task", task),
+                directory,
+                javaPath
+            )
+        } catch (e: Exception) {
+            Publisher.LOGGER.warn("Cannot check Gradle task: $task", e)
+            return false
+        }
+        return process.waitFor() == 0
+    }
+
+    private fun runGradleTask(task: String, version: String): Int? {
+        val directory = AppConfiguration.getDefaultWorkingDirectory()
+        val javaVersion = AppConfiguration.getJavaDependVersion(version)
+        val javaPath = AppConfiguration.getJavaPath(javaVersion)
+        val process = startChildProcess(listOf("gradlew", task), directory, javaPath) { line ->
+            logMessageLater(line, scope = version)
+        }
+        while (process.isAlive) {
+            if (this.stateHolder.cancel) {
+                process.destroy()
+                process.destroyForcibly()
+                return null
+            }
+            try {
+                process.waitFor(200, TimeUnit.MILLISECONDS)
+            } catch (_: InterruptedException) {
+                process.destroyForcibly()
+                Thread.currentThread().interrupt()
+                return null
+            }
+        }
+        return process.exitValue()
+    }
+
+    private fun restoreBranch(workingDirectory: File, branch: String) {
+        try {
+            Git.open(workingDirectory).use { git ->
+                if (git.repository.branch == branch) {
+                    return
+                }
+                logMessageLater("正在恢复原分支：$branch")
+                git.checkout().setName(branch).call()
+                logMessageLater("已恢复原分支：$branch")
+            }
+        } catch (e: Exception) {
+            logMessageLater("恢复原分支失败：${e.message}", LogLevel.ERROR)
+            Publisher.LOGGER.error("Cannot restore branch: ", e)
         }
     }
 

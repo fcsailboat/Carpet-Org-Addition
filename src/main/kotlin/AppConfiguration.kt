@@ -55,6 +55,10 @@ class AppConfiguration {
             )
         }
 
+        fun isRestoreBranchAfterTest(): Boolean {
+            return this.readConfig().get("restore_branch_after_test")?.asBoolean ?: true
+        }
+
         fun saveSettings(
             workingDirectory: File,
             selectionVersions: List<String>,
@@ -66,7 +70,8 @@ class AppConfiguration {
             defaultSkipTests: Boolean,
             stagingConflictStrategy: StagingConflictStrategy,
             mixinAuditTarget: MixinAuditTarget,
-            autoArchiveAfterPublish: Boolean
+            autoArchiveAfterPublish: Boolean,
+            restoreBranchAfterTest: Boolean
         ) {
             val file = this.getConfigFile()
             val json = if (file.isFile) {
@@ -101,6 +106,7 @@ class AppConfiguration {
             json.addProperty("staging_conflict_strategy", stagingConflictStrategy.configValue)
             json.addProperty("mixin_audit_target", mixinAuditTarget.configValue)
             json.addProperty("auto_archive_after_publish", autoArchiveAfterPublish)
+            json.addProperty("restore_branch_after_test", restoreBranchAfterTest)
             file.parentFile.mkdirs()
             Files.writeString(file.toPath(), GSON.toJson(json), StandardCharsets.UTF_8)
             this.configJson = json

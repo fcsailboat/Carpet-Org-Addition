@@ -195,6 +195,9 @@ class SettingsDialog(private val owner: Window) {
         val defaultSkipTestsCheckBox = CheckBox("默认跳过单元测试").apply {
             this.isSelected = AppConfiguration.getDefaultSkipTests()
         }
+        val restoreBranchAfterTestCheckBox = CheckBox("测试结束后恢复原分支").apply {
+            this.isSelected = AppConfiguration.isRestoreBranchAfterTest()
+        }
         val stagingConflictStrategyBox = ComboBox(
             FXCollections.observableArrayList(StagingConflictStrategy.entries)
         ).apply {
@@ -295,9 +298,14 @@ class SettingsDialog(private val owner: Window) {
             "构建",
             this.card("构建选项", "构建页仍可临时修改是否跳过测试。", defaultSkipTestsCheckBox),
             this.card(
-                "Mixin审查",
-                "审查在客户端还是服务端运行；找不到审查任务时回退为普通启动。",
+                "合并页Mixin审查",
+                "仅用于合并分支页；选择审查运行在客户端还是服务端，任务不存在时直接失败。",
                 mixinAuditTargetBox
+            ),
+            this.card(
+                "游戏测试",
+                "启动游戏测试结束后是否切回启动前的分支。",
+                restoreBranchAfterTestCheckBox
             ),
             this.card("暂存区冲突", "构建前暂存区有文件时如何处理。", stagingConflictStrategyBox),
             this.card("暂存区目录", "构建产物先写入此目录。", stagingDirectoryBox),
@@ -516,7 +524,8 @@ class SettingsDialog(private val owner: Window) {
                 defaultSkipTestsCheckBox.isSelected,
                 stagingConflictStrategy,
                 mixinAuditTarget,
-                autoArchiveAfterPublishCheckBox.isSelected
+                autoArchiveAfterPublishCheckBox.isSelected,
+                restoreBranchAfterTestCheckBox.isSelected
             )
         }
 
@@ -540,7 +549,8 @@ class SettingsDialog(private val owner: Window) {
                         data.defaultSkipTests,
                         data.stagingConflictStrategy,
                         data.mixinAuditTarget,
-                        data.autoArchiveAfterPublish
+                        data.autoArchiveAfterPublish,
+                        data.restoreBranchAfterTest
                     )
                 } catch (e: Exception) {
                     errorLabel.text = "保存失败：${e.message}"
@@ -699,6 +709,7 @@ class SettingsDialog(private val owner: Window) {
         val defaultSkipTests: Boolean,
         val stagingConflictStrategy: StagingConflictStrategy,
         val mixinAuditTarget: MixinAuditTarget,
-        val autoArchiveAfterPublish: Boolean
+        val autoArchiveAfterPublish: Boolean,
+        val restoreBranchAfterTest: Boolean
     )
 }

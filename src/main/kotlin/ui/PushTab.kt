@@ -33,7 +33,7 @@ class PushTab : SkeletonTab() {
         this.addCurrentProceed()
         this.addVersionList()
         this.addStartButton()
-        this.addProgressBar("推送进度")
+        this.addProgressBar("进度")
         this.stateHolder.addChangeListener {
             this.setProgressAnimationActive(it == WorkStatus.RUNNING)
         }

@@ -10,6 +10,7 @@ import javafx.geometry.Pos
 import javafx.scene.control.*
 import javafx.scene.layout.HBox
 import javafx.scene.layout.Priority
+import javafx.scene.layout.VBox
 import org.eclipse.jgit.api.Git
 import publish.Branch
 import publish.MinecraftVersion
@@ -33,7 +34,7 @@ class MergeBranchTab : SkeletonTab() {
         this.addBranchList()
         this.addMergeButton()
         this.addRunOptions()
-        this.addProgressBar("合并进度")
+        this.addProgressBar("进度")
         this.stateHolder.addChangeListener {
             this.setProgressAnimationActive(it == WorkStatus.RUNNING)
         }
@@ -42,6 +43,7 @@ class MergeBranchTab : SkeletonTab() {
 
     private fun addRunOptions() {
         this.mixinAudit.toggleGroup = this.runOptionGroup
+        this.mixinAudit.tooltip = Tooltip("审查端由设置中的合并页Mixin审查决定")
         this.runClient.toggleGroup = this.runOptionGroup
         this.runServer.toggleGroup = this.runOptionGroup
         this.noOperation.toggleGroup = this.runOptionGroup
@@ -56,7 +58,11 @@ class MergeBranchTab : SkeletonTab() {
         box.alignment = Pos.CENTER
         box.maxWidth = Double.MAX_VALUE
         box.children.addAll(this.mixinAudit, this.runClient, this.runServer, this.noOperation)
-        this.leftBox.children.add(box)
+        val title = Label("合并后操作")
+        title.styleClass.add("run-options-title")
+        val content = VBox(6.0, title, box)
+        content.maxWidth = Double.MAX_VALUE
+        this.leftBox.children.add(content)
         this.stateHolder.addChangeListener {
             val disabled = it != WorkStatus.READY
             this.mixinAudit.isDisable = disabled
@@ -168,32 +174,18 @@ class MergeBranchTab : SkeletonTab() {
                     } else if (this@MergeBranchTab.mixinAudit.isSelected) {
                         val auditTarget = AppConfiguration.getMixinAuditTarget()
                         if (!this@MergeBranchTab.hasGradleTask(auditTarget.auditTask, current.name)) {
-                            logMessageLater(
-                                "未找到Mixin审查任务，改为启动${auditTarget.displayName}进行验证",
-                                LogLevel.WARNING,
-                                current.name
-                            )
-                            val fallbackExitCode = this@MergeBranchTab.runGradleTask(
-                                auditTarget.fallbackTask,
-                                current.name
-                            )
-                            if (fallbackExitCode != 0) {
-                                throw IllegalStateException(
-                                    "${auditTarget.displayName}回退启动异常终止，退出码：$fallbackExitCode"
-                                )
-                            }
-                        } else {
-                            logMessageLater(
-                                "正在运行Mixin审查（${auditTarget.displayName}）",
-                                scope = current.name
-                            )
-                            val auditExitCode = this@MergeBranchTab.runGradleTask(
-                                auditTarget.auditTask,
-                                current.name
-                            )
-                            if (auditExitCode != 0) {
-                                throw IllegalStateException("Mixin审查失败，退出码：$auditExitCode")
-                            }
+                            throw IllegalStateException("未找到Mixin审查任务：${auditTarget.auditTask}")
+                        }
+                        logMessageLater(
+                            "正在运行Mixin审查（${auditTarget.displayName}）",
+                            scope = current.name
+                        )
+                        val auditExitCode = this@MergeBranchTab.runGradleTask(
+                            auditTarget.auditTask,
+                            current.name
+                        )
+                        if (auditExitCode != 0) {
+                            throw IllegalStateException("Mixin审查失败，退出码：$auditExitCode")
                         }
                     } else if (this@MergeBranchTab.runClient.isSelected) {
                         logMessageLater("正在启动客户端", scope = current.name)

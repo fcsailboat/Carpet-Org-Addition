@@ -1,14 +1,13 @@
 /**
- * Mixin审查在哪个端运行。
+ * 合并分支页 Mixin审查在哪个端运行。
  */
 enum class MixinAuditTarget(
     val configValue: String,
     val displayName: String,
-    val auditTask: String,
-    val fallbackTask: String
+    val auditTask: String
 ) {
-    CLIENT("client", "客户端", "runClientMixinAudit", "runClient"),
-    SERVER("server", "服务端", "runServerMixinAudit", "runServer");
+    CLIENT("client", "客户端", "runClientMixinAudit"),
+    SERVER("server", "服务端", "runServerMixinAudit");
 
     companion object {
         fun fromConfigValue(value: String?): MixinAuditTarget {

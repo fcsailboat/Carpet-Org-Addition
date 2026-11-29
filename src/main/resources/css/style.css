@@ -525,6 +525,12 @@
 }
 
 /* ---------- 合并后操作单选 ---------- */
+.run-options-title {
+    -fx-text-fill: #5c5c5c;
+    -fx-font-size: 13px;
+    -fx-font-weight: normal;
+}
+
 .run-option {
     -fx-font-size: 12px;
     -fx-padding: 0;
@@ -548,6 +554,36 @@
 .combo-box,
 .combo-box .arrow-button {
     -fx-cursor: hand;
+}
+
+.combo-box {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #d0d0d0;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+}
+
+.combo-box:focused {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #005fb8;
+}
+
+.combo-box .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #1b1b1b;
+}
+
+.combo-box .list-cell:filled:hover {
+    -fx-background-color: transparent;
+}
+
+.combo-box .list-cell:filled:selected {
+    -fx-background-color: transparent;
+    -fx-text-fill: #1b1b1b;
+}
+
+.combo-box .arrow {
+    -fx-background-color: #5c5c5c;
 }
 
 .combo-box:disabled .arrow-button {
