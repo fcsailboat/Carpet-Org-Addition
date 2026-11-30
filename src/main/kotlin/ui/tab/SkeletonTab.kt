@@ -28,7 +28,10 @@ import java.time.LocalTime
 import kotlin.math.abs
 
 @Suppress("SameParameterValue")
-abstract class SkeletonTab(private val showProcessConsole: Boolean) : VBox() {
+abstract class SkeletonTab(
+    private val showProcessConsole: Boolean,
+    private val showProperties: Boolean = false
+) : VBox() {
     protected val leftBox = VBox(8.0)
     protected val rightBox = VBox(8.0)
     private val progressBar = ProgressBar()
@@ -45,6 +48,7 @@ abstract class SkeletonTab(private val showProcessConsole: Boolean) : VBox() {
     private var elapsedStartNanos = 0L
     private val detailLogPanel = LogPanel()
     private val processConsole = ProcessConsole()
+    protected val propertiesPanel = PropertiesPanel()
     private val logTabs = TabPane()
     private val contentStack = StackPane()
     private val loadingOverlay = StackPane()
@@ -71,7 +75,7 @@ abstract class SkeletonTab(private val showProcessConsole: Boolean) : VBox() {
     }
 
     private fun addLogTabs() {
-        if (!this.showProcessConsole) {
+        if (!this.showProcessConsole && !this.showProperties) {
             this.rightBox.children.add(this.detailLogPanel)
             setVgrow(this.detailLogPanel, Priority.ALWAYS)
             return
@@ -81,10 +85,13 @@ abstract class SkeletonTab(private val showProcessConsole: Boolean) : VBox() {
         this.logTabs.side = Side.BOTTOM
         this.logTabs.tabClosingPolicy = TabPane.TabClosingPolicy.UNAVAILABLE
         this.logTabs.tabDragPolicy = TabPane.TabDragPolicy.FIXED
-        this.logTabs.tabs.addAll(
-            Tab("详细信息", this.detailLogPanel),
-            Tab("控制台", this.processConsole)
-        )
+        this.logTabs.tabs.add(Tab("详细信息", this.detailLogPanel))
+        if (this.showProcessConsole) {
+            this.logTabs.tabs.add(Tab("控制台", this.processConsole))
+        }
+        if (this.showProperties) {
+            this.logTabs.tabs.add(Tab("属性", this.propertiesPanel))
+        }
         this.logTabs.maxWidth = Double.MAX_VALUE
         this.logTabs.maxHeight = Double.MAX_VALUE
         this.rightBox.children.add(this.logTabs)
@@ -453,16 +460,10 @@ abstract class SkeletonTab(private val showProcessConsole: Boolean) : VBox() {
         }
     }
 
-    protected fun clearMessage() {
-        if (Platform.isFxApplicationThread()) {
-            this.detailLogPanel.clear()
-            if (this.showProcessConsole) {
-                this.processConsole.clear()
-            }
-        } else {
-            Platform.runLater {
-                clearMessage()
-            }
+    protected fun scrollLogsToLatest() {
+        this.detailLogPanel.scrollToLatest()
+        if (this.showProcessConsole) {
+            this.processConsole.scrollToLatest()
         }
     }
 

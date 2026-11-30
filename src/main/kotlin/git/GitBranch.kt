@@ -5,6 +5,8 @@ import org.eclipse.jgit.api.MergeResult
 import org.eclipse.jgit.api.ResetCommand
 import org.eclipse.jgit.errors.RepositoryNotFoundException
 import org.eclipse.jgit.lib.Ref
+import util.BranchDetails
+import util.readBranchDetails
 import version.VersionBranchName
 
 class GitBranch {
@@ -20,6 +22,10 @@ class GitBranch {
 
     private fun isValidBranch(): Boolean {
         return VersionBranchName.isValid(this.name)
+    }
+
+    fun details(): BranchDetails? {
+        return readBranchDetails(this.git, this.name)
     }
 
     fun acceptMerge(other: GitBranch, logger: (String) -> Unit): Boolean {

@@ -27,7 +27,7 @@ import javax.swing.Icon
 import javax.swing.filechooser.FileSystemView
 import kotlin.jvm.optionals.getOrNull
 
-class PublishTab : SkeletonTab(false) {
+class PublishTab : SkeletonTab(false, true) {
     private val listView = UniqueListPane<File>()
     private val fileIconCaches = HashMap<File, Image>()
     private val fileMetadataCaches = HashMap<File, ModMetadata>()
@@ -69,6 +69,7 @@ class PublishTab : SkeletonTab(false) {
             return
         }
         this.listView.clear()
+        this.propertiesPanel.clear()
     }
 
     private fun loadVersionSupport() {
@@ -114,6 +115,7 @@ class PublishTab : SkeletonTab(false) {
         HBox.setHgrow(publishButton, Priority.ALWAYS)
         publishButton.maxWidth = Double.MAX_VALUE
         publishButton.onAction = {
+            this.scrollLogsToLatest()
             when (this.stateHolder.workState) {
                 PublishStatus.READY -> this.stateHolder.changeWorkState(PublishStatus.PENDING_CONFIRMATION)
                 PublishStatus.PENDING_CONFIRMATION -> this.stateHolder.changeWorkState(PublishStatus.RUNNING)
@@ -186,7 +188,6 @@ class PublishTab : SkeletonTab(false) {
             if (it == PublishStatus.PENDING_CONFIRMATION) {
                 val size = this.listView.size
                 val length = size.toString().length
-                this.clearMessage()
                 for ((index, file) in this.listView.withIndex()) {
                     val metadata = this.getMetadata(file)
                     val difference = length - (index + 1).toString().length
@@ -208,6 +209,7 @@ class PublishTab : SkeletonTab(false) {
         }
         HBox.setHgrow(cancelPublishButton, Priority.ALWAYS)
         cancelPublishButton.onAction = {
+            this.scrollLogsToLatest()
             this.stateHolder.changeWorkState(PublishStatus.READY)
         }
         cancelPublishButton.maxWidth = Double.MAX_VALUE
@@ -299,6 +301,24 @@ class PublishTab : SkeletonTab(false) {
                 ModMetadata(it, Unit)
             }
         }
+    }
+
+    private fun showFileProperties(metadata: ModMetadata) {
+        this.propertiesPanel.show(
+            listOf(
+                "标题" to metadata.subtitle,
+                "模组版本" to metadata.version,
+                "游戏版本" to metadata.gameVersions.joinToString("、"),
+                "构建时间" to metadata.getFormatTime(),
+                "文件名称" to metadata.file.name,
+                "文件大小" to String.format(
+                    java.util.Locale.ROOT,
+                    "%.2f MB",
+                    metadata.file.length().toDouble() / 1024.0 / 1024.0
+                ),
+                "文件路径" to metadata.file.absolutePath
+            )
+        )
     }
 
     private fun publish() {
@@ -450,15 +470,9 @@ class PublishTab : SkeletonTab(false) {
         }
         this.listView.selectionModel?.selectedItemProperty()?.addListener { _, _, newFile ->
             if (newFile != null && this.stateHolder.workState == PublishStatus.READY) {
-                val metadata = this.getMetadata(newFile)
-                this.clearMessage()
-                this.logMessage("标题：${metadata.subtitle}")
-                this.logMessage("模组版本：${metadata.version}")
-                this.logMessage("游戏版本：${metadata.gameVersions}")
-                this.logMessage("构建时间：${metadata.getFormatTime()}")
-                this.logMessage("文件名称：${metadata.file.name}")
-                this.logMessage("文件大小：${FORMATTER.format(metadata.file.length().toDouble() / 1024 / 1024)} MB")
-                this.logEmptyMessage()
+                this.showFileProperties(this.getMetadata(newFile))
+            } else {
+                this.propertiesPanel.clear()
             }
         }
         this.listView.setOnDragOver { event ->
@@ -531,6 +545,7 @@ class PublishTab : SkeletonTab(false) {
             this.listView.clear()
         }
         autoSelect.onAction = {
+            this.scrollLogsToLatest()
             val files = AppConfiguration.getStaging().listFiles()
                 ?.filter { it.isFile && it.name.endsWith(".jar", ignoreCase = true) }
                 ?: listOf()
@@ -543,6 +558,7 @@ class PublishTab : SkeletonTab(false) {
             }
         }
         selection.onAction = {
+            this.scrollLogsToLatest()
             val chooser = FileChooser().apply {
                 title = "选择文件"
                 initialDirectory = AppConfiguration.getStaging()

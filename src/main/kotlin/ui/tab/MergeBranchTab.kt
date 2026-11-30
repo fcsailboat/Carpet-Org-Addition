@@ -20,7 +20,7 @@ import java.io.IOException
 import java.nio.file.Path
 import kotlin.jvm.optionals.getOrNull
 
-class MergeBranchTab : SkeletonTab(true) {
+class MergeBranchTab : SkeletonTab(true, true) {
     private val listView = UniqueListPane<GitBranch>()
     private val checkStates = HashMap<GitBranch, BooleanProperty>()
     private var git: Git? = null
@@ -128,6 +128,7 @@ class MergeBranchTab : SkeletonTab(true) {
             }
         }
         button.onAction = {
+            this.scrollLogsToLatest()
             when (this.stateHolder.workState) {
                 WorkStatus.READY -> this.stateHolder.changeWorkState(WorkStatus.RUNNING)
                 WorkStatus.RUNNING -> this.stateHolder.changeWorkState(WorkStatus.STOPPING)
@@ -142,7 +143,6 @@ class MergeBranchTab : SkeletonTab(true) {
     }
 
     private fun mergeBranch() {
-        this.clearMessage()
         val branches = this.getCheckedBranches()
         val totals = branches.size
         this.logMessage("开始合并，共${totals}个分支。")
@@ -327,7 +327,31 @@ class MergeBranchTab : SkeletonTab(true) {
         }
         button.maxWidth = Double.MAX_VALUE
         this.listView.setPlaceholder("未找到可合并的版本分支，请检查设置中的工作目录")
+        this.listView.selectionModel?.selectedItemProperty()?.addListener { _, _, branch ->
+            this.showBranchProperties(branch)
+        }
         this.addListPanel("选择分支", this.listView, button)
+    }
+
+    private fun showBranchProperties(branch: GitBranch?) {
+        if (branch == null) {
+            this.propertiesPanel.clear()
+            return
+        }
+        val rows = mutableListOf(
+            "分支" to branch.name,
+            "Java版本" to AppConfiguration.getJavaDependVersion(branch.name).toString()
+        )
+        val details = branch.details()
+        if (details != null) {
+            rows.add("最新提交" to "${details.commitId} ${details.commitMessage}".trim())
+            rows.add("提交时间" to details.commitTime)
+            if (details.upstream != null) {
+                rows.add("上游分支" to details.upstream)
+            }
+            rows.add("传出提交" to (details.ahead?.toString() ?: "无上游分支"))
+        }
+        this.propertiesPanel.show(rows)
     }
 
     private fun compareBranches(o1: GitBranch, o2: GitBranch): Int {
@@ -354,6 +378,7 @@ class MergeBranchTab : SkeletonTab(true) {
         }
         val workingDirectory = AppConfiguration.getDefaultWorkingDirectory()
         this.listView.clear()
+        this.propertiesPanel.clear()
         this.checkStates.clear()
         this.git?.close()
         this.git = null

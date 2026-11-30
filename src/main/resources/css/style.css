@@ -452,6 +452,35 @@
     -fx-background-radius: 6;
 }
 
+.properties-panel {
+    -fx-padding: 6;
+    -fx-background-color: #ffffff;
+    -fx-border-color: #d6d6d6;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+
+.property-grid {
+    -fx-hgap: 10;
+    -fx-vgap: 8;
+}
+
+.property-name {
+    -fx-font-size: 12px;
+    -fx-text-fill: #6b7280;
+}
+
+.property-value {
+    -fx-font-size: 13px;
+    -fx-text-fill: #1b1b1b;
+}
+
+.property-empty {
+    -fx-font-size: 13px;
+    -fx-text-fill: #8a95a3;
+    -fx-padding: 20;
+}
+
 .process-console-toolbar {
     -fx-padding: 0 0 2 0;
 }

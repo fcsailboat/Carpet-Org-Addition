@@ -25,11 +25,12 @@ import ui.*
 import util.GradleTaskRunner
 import util.archiveStagingFile
 import util.listVersionBranches
+import util.readBranchDetails
 import java.io.File
 import java.nio.file.Path
 
 
-class BuildTab : SkeletonTab(true) {
+class BuildTab : SkeletonTab(true, true) {
     private val listView = UniqueListPane<String>()
     private val checkStates = HashMap<String, BooleanProperty>()
     private val stateHolder = WorkStateHolder(WorkStatus.READY)
@@ -94,7 +95,27 @@ class BuildTab : SkeletonTab(true) {
             }
         }
         this.listView.setPlaceholder("未找到版本分支，请检查设置中的工作目录")
+        this.listView.selectionModel?.selectedItemProperty()?.addListener { _, _, version ->
+            this.showVersionProperties(version)
+        }
         this.addListPanel("选择版本", this.listView)
+    }
+
+    private fun showVersionProperties(version: String?) {
+        if (version == null) {
+            this.propertiesPanel.clear()
+            return
+        }
+        val rows = mutableListOf(
+            "版本" to version,
+            "Java版本" to AppConfiguration.getJavaDependVersion(version).toString()
+        )
+        val details = readBranchDetails(AppConfiguration.getDefaultWorkingDirectory().toPath(), version)
+        if (details != null) {
+            rows.add("最新提交" to "${details.commitId} ${details.commitMessage}".trim())
+            rows.add("提交时间" to details.commitTime)
+        }
+        this.propertiesPanel.show(rows)
     }
 
     private fun addOperationSelector() {
@@ -126,6 +147,7 @@ class BuildTab : SkeletonTab(true) {
         }
         val versions = listVersionBranches(AppConfiguration.getDefaultWorkingDirectory().toPath())
         checkStates.clear()
+        this.propertiesPanel.clear()
         for (version in AppConfiguration.getDefaultSelectionVersions()) {
             checkStates[version] = SimpleBooleanProperty(true)
         }
@@ -206,6 +228,7 @@ class BuildTab : SkeletonTab(true) {
         this.stateHolder.changeWorkState(WorkStatus.READY)
         updateText()
         button.setOnAction {
+            this.scrollLogsToLatest()
             when (this.stateHolder.workState) {
                 WorkStatus.RUNNING -> this.stateHolder.changeWorkState(WorkStatus.STOPPING)
                 WorkStatus.READY -> this.startTask()

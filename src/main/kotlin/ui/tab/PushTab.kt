@@ -21,6 +21,7 @@ import ui.WorkStateHolder
 import ui.WorkStatus
 import util.countOutgoingCommits
 import util.listVersionBranches
+import util.readBranchDetails
 import util.stripTerminalControl
 import java.io.File
 import java.io.IOException
@@ -28,7 +29,7 @@ import java.nio.charset.StandardCharsets
 import java.util.*
 import java.util.concurrent.TimeUnit
 
-class PushTab : SkeletonTab(true) {
+class PushTab : SkeletonTab(true, true) {
     private val listView = UniqueListPane<String>()
     private val checkStates = HashMap<String, BooleanProperty>()
     private val outgoingCommitCounts = HashMap<String, Int?>()
@@ -81,7 +82,13 @@ class PushTab : SkeletonTab(true) {
         }
         val refreshButton = Button("刷新")
         refreshButton.maxWidth = Double.MAX_VALUE
-        refreshButton.onAction = { this.onFileChooserUpdate() }
+        refreshButton.onAction = {
+            this.scrollLogsToLatest()
+            this.onFileChooserUpdate()
+        }
+        this.listView.selectionModel?.selectedItemProperty()?.addListener { _, _, branch ->
+            this.showBranchProperties(branch)
+        }
         this.stateHolder.addChangeListener {
             refreshButton.isDisable = it != WorkStatus.READY
         }
@@ -132,6 +139,7 @@ class PushTab : SkeletonTab(true) {
         }
         this.stateHolder.changeWorkState(WorkStatus.READY)
         button.setOnAction {
+            this.scrollLogsToLatest()
             when (this.stateHolder.workState) {
                 WorkStatus.RUNNING -> this.stateHolder.changeWorkState(WorkStatus.STOPPING)
                 WorkStatus.READY -> this.startPushTask()
@@ -139,6 +147,29 @@ class PushTab : SkeletonTab(true) {
             }
         }
         this.leftBox.children.add(box)
+    }
+
+    private fun showBranchProperties(branch: String?) {
+        if (branch == null) {
+            this.propertiesPanel.clear()
+            return
+        }
+        val rows = mutableListOf(
+            "分支" to branch,
+            "Java版本" to AppConfiguration.getJavaDependVersion(branch).toString()
+        )
+        val details = readBranchDetails(AppConfiguration.getDefaultWorkingDirectory().toPath(), branch)
+        if (details != null) {
+            rows.add("最新提交" to "${details.commitId} ${details.commitMessage}".trim())
+            rows.add("提交时间" to details.commitTime)
+            if (details.upstream != null) {
+                rows.add("上游分支" to details.upstream)
+            }
+            rows.add("传出提交" to (details.ahead?.toString() ?: "无上游分支"))
+        } else {
+            rows.add("传出提交" to (this.outgoingCommitCounts[branch]?.toString() ?: "无上游分支"))
+        }
+        this.propertiesPanel.show(rows)
     }
 
     private fun startPushTask() {
@@ -155,7 +186,6 @@ class PushTab : SkeletonTab(true) {
         }
         this.stateHolder.changeWorkState(WorkStatus.RUNNING)
         this.stateHolder.cancel = false
-        this.clearMessage()
         this.logMessage("开始推送${list.size}个分支：${list.joinToString("、")}")
         Publisher.LOGGER.info("Starting push of ${list.size} branches: ${list.joinToString()}")
         if (skipped.isNotEmpty()) {
@@ -386,6 +416,7 @@ class PushTab : SkeletonTab(true) {
         val versions = listVersionBranches(workingDirectory.toPath())
         this.checkStates.clear()
         this.outgoingCommitCounts.clear()
+        this.propertiesPanel.clear()
         var repositoryOpened = false
         try {
             Git.open(workingDirectory).use { git ->

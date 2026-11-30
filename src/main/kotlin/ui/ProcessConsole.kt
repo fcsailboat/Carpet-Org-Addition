@@ -3,6 +3,7 @@ package ui
 import Publisher
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
+import javafx.geometry.Orientation
 import javafx.geometry.Pos
 import javafx.scene.control.*
 import javafx.scene.input.Clipboard
@@ -14,7 +15,6 @@ import javafx.scene.paint.Color
 import javafx.scene.text.Font
 import javafx.scene.text.FontWeight
 import javafx.scene.text.Text
-import javafx.scene.text.TextFlow
 import javafx.stage.FileChooser
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -79,6 +79,7 @@ class ProcessConsole : VBox(6.0) {
         this.listView.styleClass.add("process-console-list")
         this.listView.maxWidth = Double.MAX_VALUE
         this.listView.maxHeight = Double.MAX_VALUE
+        this.listView.fixedCellSize = 24.0
         this.placeholder.styleClass.add("log-placeholder")
         this.placeholder.maxWidth = Double.MAX_VALUE
         this.placeholder.alignment = Pos.CENTER
@@ -87,6 +88,15 @@ class ProcessConsole : VBox(6.0) {
             if (this.follow.isSelected && event.deltaY < 0.0) {
                 this.follow.isSelected = false
             }
+        }
+        this.listView.skinProperty().addListener { _, _, _ ->
+            this.listView.lookupAll(".scroll-bar")
+                .filterIsInstance<ScrollBar>()
+                .firstOrNull { it.orientation == Orientation.VERTICAL }
+                ?.let { scrollBar ->
+                    scrollBar.setOnMousePressed { this.follow.isSelected = false }
+                    scrollBar.setOnMouseDragged { this.follow.isSelected = false }
+                }
         }
         this.listView.cellFactory = {
             object : ListCell<ConsoleLine>() {
@@ -97,12 +107,13 @@ class ProcessConsole : VBox(6.0) {
                         this.graphic = null
                     } else {
                         this.text = null
-                        this.graphic = this.toTextFlow(item)
+                        this.graphic = this.toLineGraphic(item)
                     }
                 }
 
-                private fun toTextFlow(line: ConsoleLine): TextFlow {
-                    val flow = TextFlow()
+                private fun toLineGraphic(line: ConsoleLine): HBox {
+                    val flow = HBox()
+                    flow.alignment = Pos.CENTER_LEFT
                     if (line.segments.isEmpty()) {
                         flow.children.add(Text(" "))
                         return flow
@@ -182,6 +193,11 @@ class ProcessConsole : VBox(6.0) {
 
     fun clear() {
         this.lines.clear()
+    }
+
+    fun scrollToLatest() {
+        this.follow.isSelected = true
+        this.scrollToBottom()
     }
 
     private fun addLine(line: List<ConsoleSegment>) {

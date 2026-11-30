@@ -77,6 +77,11 @@ class LogPanel : VBox(6.0) {
         this.updateFilter()
     }
 
+    fun scrollToLatest() {
+        this.follow.isSelected = true
+        this.scrollToBottom()
+    }
+
     private fun buildErrorBanner() {
         val icon = Label("✗")
         icon.styleClass.add("error-icon")
@@ -178,13 +183,10 @@ class LogPanel : VBox(6.0) {
         copySelected.setOnAction { this.copyEntries(this.listView.selectionModel.selectedItems) }
         val copyAll = MenuItem("复制全部")
         copyAll.setOnAction { this.copyEntries(this.filtered) }
-        val clearItem = MenuItem("清空日志")
-        clearItem.setOnAction { this.clear() }
-        val menu = ContextMenu(copySelected, copyAll, clearItem)
+        val menu = ContextMenu(copySelected, copyAll)
         menu.setOnShowing {
             copySelected.isDisable = this.listView.selectionModel.selectedItems.isEmpty()
             copyAll.isDisable = this.filtered.isEmpty()
-            clearItem.isDisable = this.entries.isEmpty()
         }
         this.listView.contextMenu = menu
 
