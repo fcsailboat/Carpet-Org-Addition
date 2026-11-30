@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit
  */
 object GradleTaskRunner {
     fun exists(workingDirectory: File, javaPath: Path, task: String): Boolean {
+        Publisher.LOGGER.debug("Checking Gradle task '$task' in ${workingDirectory.absolutePath}")
         val process = try {
             startChildProcess(
                 listOf("gradlew", "-q", "help", "--task", task),
@@ -40,6 +41,7 @@ object GradleTaskRunner {
         logger: (String) -> Unit,
         isCancelled: () -> Boolean
     ): Int? {
+        Publisher.LOGGER.info("Running Gradle task '$task' in ${workingDirectory.absolutePath}")
         val process = startChildProcess(
             listOf("gradlew", task),
             workingDirectory,
@@ -48,6 +50,7 @@ object GradleTaskRunner {
         )
         while (process.isAlive) {
             if (isCancelled()) {
+                Publisher.LOGGER.warn("Gradle task '$task' cancelled")
                 process.destroy()
                 process.destroyForcibly()
                 return null
@@ -61,6 +64,7 @@ object GradleTaskRunner {
             }
         }
         val exitCode = process.exitValue()
+        Publisher.LOGGER.info("Gradle task '$task' exited with code $exitCode")
         if (exitCode == 0) {
             logger("完成")
         }

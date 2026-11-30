@@ -26,11 +26,13 @@ class JarBuilder {
     }
 
     fun run() {
+        Publisher.LOGGER.info("Building branch ${this.branch}")
         this.logger("开始")
         this.switch()
         this.archive()
         this.build()
         this.copyToStaging()
+        Publisher.LOGGER.info("Finished building branch ${this.branch}")
         this.logger("完成")
     }
 
@@ -66,6 +68,7 @@ class JarBuilder {
     }
 
     private fun switch() {
+        Publisher.LOGGER.info("Checking out branch ${this.branch}")
         this.logger("切换到${this.branch}分支")
         this.git.checkout().setName(this.branch).call()
     }

@@ -156,6 +156,7 @@ class PushTab : SkeletonTab() {
         this.stateHolder.cancel = false
         this.clearMessage()
         this.logMessage("开始推送${list.size}个分支：${list.joinToString("、")}")
+        Publisher.LOGGER.info("Starting push of ${list.size} branches: ${list.joinToString()}")
         if (skipped.isNotEmpty()) {
             this.logWarning("以下分支无传出提交，已跳过：${skipped.joinToString("、")}")
         }
@@ -197,8 +198,10 @@ class PushTab : SkeletonTab() {
                     Worker.State.SUCCEEDED -> {
                         if (this.stateHolder.cancel) {
                             this.logWarning("推送已停止！")
+                            Publisher.LOGGER.warn("Push cancelled")
                         } else {
                             this.logSuccess("推送完成！")
+                            Publisher.LOGGER.info("Push finished")
                         }
                     }
 
@@ -246,6 +249,7 @@ class PushTab : SkeletonTab() {
     }
 
     private fun pushTarget(target: PushTarget, workingDirectory: File) {
+        Publisher.LOGGER.info("Pushing branch ${target.branch} to ${target.remote} (${target.remoteRef})")
         val command = mutableListOf("git", "push", "--porcelain")
         if (!target.hasUpstream) {
             command.add("--set-upstream")
@@ -385,7 +389,7 @@ class PushTab : SkeletonTab() {
             }
             repositoryOpened = true
         } catch (e: IOException) {
-            Publisher.LOGGER.error("无法打开Git仓库：${workingDirectory.absolutePath}", e)
+            Publisher.LOGGER.error("Cannot open Git repository: ${workingDirectory.absolutePath}", e)
             this.logError("无法打开Git仓库：${workingDirectory.absolutePath}")
         }
         for (version in versions) {
@@ -411,6 +415,7 @@ class PushTab : SkeletonTab() {
     }
 
     fun requestStop() {
+        Publisher.LOGGER.info("Stopping push task")
         if (this.stateHolder.workState == WorkStatus.RUNNING) {
             this.stateHolder.changeWorkState(WorkStatus.STOPPING)
         } else {

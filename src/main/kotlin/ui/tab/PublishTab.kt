@@ -76,6 +76,7 @@ class PublishTab : SkeletonTab() {
             return
         }
         this.versionSupportLoading = true
+        Publisher.LOGGER.info("Loading Minecraft version support list")
         this.showLoadingOverlay("正在加载版本支持列表...")
         Thread({
             try {
@@ -86,6 +87,7 @@ class PublishTab : SkeletonTab() {
                     this.versionSupportPrepared = true
                     this.hideLoadingOverlay()
                     this.logSuccess("版本支持列表加载完成（${versions.size}个版本）")
+                    Publisher.LOGGER.info("Minecraft version support list loaded (${versions.size} versions)")
                 }
             } catch (e: Throwable) {
                 Publisher.LOGGER.error("Failed to load game versions: ", e)
@@ -292,7 +294,8 @@ class PublishTab : SkeletonTab() {
         return this.fileMetadataCaches.computeIfAbsent(file) {
             try {
                 ModMetadata(it)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Publisher.LOGGER.warn("Failed to parse metadata for ${it.name}", e)
                 ModMetadata(it, Unit)
             }
         }
@@ -301,6 +304,8 @@ class PublishTab : SkeletonTab() {
     private fun publish() {
         val mods = this.listView.toList().map { this.getMetadata(it) }
         val totals = mods.size
+        this.logMessage("开始发布${totals}个文件。")
+        Publisher.LOGGER.info("Starting publish of ${totals} file(s)")
         val autoArchive = AppConfiguration.isAutoArchiveAfterPublish()
         val stagingRoot = if (autoArchive) AppConfiguration.getStaging() else null
         val archiveRoot = if (autoArchive) AppConfiguration.getArchive() else null
@@ -338,6 +343,7 @@ class PublishTab : SkeletonTab() {
                     Worker.State.SUCCEEDED -> {
                         if (this.stateHolder.cancel) {
                             this.logWarning("发布已停止！")
+                            Publisher.LOGGER.warn("Publish cancelled")
                         } else {
                             this.archivePublishedFiles(
                                 mods.map { metadata -> metadata.file },
@@ -346,6 +352,7 @@ class PublishTab : SkeletonTab() {
                                 archiveRoot
                             )
                             this.logSuccess("发布完成！")
+                            Publisher.LOGGER.info("Publish finished")
                         }
                     }
 
@@ -353,6 +360,7 @@ class PublishTab : SkeletonTab() {
                         this.logError("发布中止！")
                         val e = task.exception
                         this.logError("错误: ${e?.asString()}")
+                        Publisher.LOGGER.error("Publish failed", e)
                     }
 
                     else -> {}
@@ -560,6 +568,7 @@ class PublishTab : SkeletonTab() {
     }
 
     fun requestStop() {
+        Publisher.LOGGER.info("Stopping publish task")
         if (this.stateHolder.workState == PublishStatus.RUNNING) {
             this.stateHolder.changeWorkState(PublishStatus.STOPPING)
         } else {

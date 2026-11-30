@@ -145,6 +145,8 @@ class MergeBranchTab : SkeletonTab() {
         this.clearMessage()
         val branches = this.getCheckedBranches()
         val totals = branches.size
+        this.logMessage("开始合并，共${totals}个分支。")
+        Publisher.LOGGER.info("Starting merge of ${totals} branches: ${branches.joinToString { it.name }}")
         val task = object : Task<Unit>() {
             override fun call() = AppConfiguration.withConfigSnapshot {
                 updateProgress(0L, totals.toLong())
@@ -219,8 +221,10 @@ class MergeBranchTab : SkeletonTab() {
                     Worker.State.SUCCEEDED -> {
                         if (this.stateHolder.cancel) {
                             this.logWarning("合并已被取消！")
+                            Publisher.LOGGER.warn("Merge cancelled")
                         } else {
                             this.logSuccess("合并完成！")
+                            Publisher.LOGGER.info("Merge finished")
                         }
                     }
 
@@ -349,7 +353,7 @@ class MergeBranchTab : SkeletonTab() {
             this.listView.addAll(GitBranch.listLocalBranch(repository))
         } catch (e: IOException) {
             this.listView.clear()
-            Publisher.LOGGER.error("无法打开Git仓库：${workingDirectory.absolutePath}", e)
+            Publisher.LOGGER.error("Cannot open Git repository: ${workingDirectory.absolutePath}", e)
             this.logError("无法打开Git仓库：${workingDirectory.absolutePath}")
         }
         for (branch in this.listView) {
@@ -371,6 +375,7 @@ class MergeBranchTab : SkeletonTab() {
     }
 
     fun requestStop() {
+        Publisher.LOGGER.info("Stopping merge task")
         if (this.stateHolder.workState == WorkStatus.RUNNING) {
             this.stateHolder.changeWorkState(WorkStatus.STOPPING)
         } else {

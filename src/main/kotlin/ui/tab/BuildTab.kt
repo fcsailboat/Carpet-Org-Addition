@@ -248,6 +248,10 @@ class BuildTab : SkeletonTab() {
         this.stateHolder.changeWorkState(WorkStatus.RUNNING)
         this.stateHolder.cancel = false
         val totals = list.size
+        this.logMessage("开始执行${operation.displayName}，共${totals}个版本")
+        Publisher.LOGGER.info(
+            "Starting ${operation.logName} for $totals version(s): ${list.joinToString()}"
+        )
         val skipTests = this.skipTests.isSelected
         val task = object : Task<Unit>() {
             override fun call() {
@@ -330,13 +334,16 @@ class BuildTab : SkeletonTab() {
                     Worker.State.SUCCEEDED -> {
                         if (this.stateHolder.cancel) {
                             this.logWarning("任务已停止！")
+                            Publisher.LOGGER.warn("${operation.logName} stopped")
                         } else {
                             this.logSuccess(this.successMessage(operation))
+                            Publisher.LOGGER.info("${operation.logName} finished")
                         }
                     }
 
                     Worker.State.FAILED -> {
                         this.logError("错误: ${task.exception?.asString()}")
+                        Publisher.LOGGER.error("${operation.logName} failed", task.exception)
                     }
 
                     else -> {}
@@ -408,6 +415,7 @@ class BuildTab : SkeletonTab() {
                 logMessageLater("正在恢复原分支：$branch")
                 git.checkout().setName(branch).call()
                 logMessageLater("已恢复原分支：$branch")
+                Publisher.LOGGER.info("Restored branch $branch")
             }
         } catch (e: Exception) {
             logMessageLater("恢复原分支失败：${e.message}", LogSeverity.ERROR)
@@ -484,6 +492,7 @@ class BuildTab : SkeletonTab() {
     }
 
     fun requestStop() {
+        Publisher.LOGGER.info("Stopping build task")
         if (this.stateHolder.workState == WorkStatus.RUNNING) {
             this.stateHolder.changeWorkState(WorkStatus.STOPPING)
         } else {

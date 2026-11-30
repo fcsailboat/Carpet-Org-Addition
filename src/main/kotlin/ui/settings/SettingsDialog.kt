@@ -1,5 +1,6 @@
 package ui.settings
 
+import Publisher
 import config.*
 import javafx.collections.FXCollections
 import javafx.event.ActionEvent
@@ -543,6 +544,7 @@ class SettingsDialog(private val owner: Window) {
                 try {
                     AppConfiguration.saveSettings(data)
                 } catch (e: Exception) {
+                    Publisher.LOGGER.error("Failed to save application settings", e)
                     errorLabel.text = "保存失败：${e.message}"
                     errorLabel.isVisible = true
                     errorLabel.isManaged = true

@@ -11,6 +11,7 @@ class Publisher {
 }
 
 fun main() {
+    Publisher.LOGGER.info("Starting Publisher")
     Publisher.LOGGER.info("Root directory: ${AppConfiguration.getRoot().absoluteFile}")
     Application.launch(MainScreen::class.java)
 }

@@ -74,6 +74,7 @@ class AppConfiguration {
         }
 
         fun saveSettings(settings: AppSettings) {
+            Publisher.LOGGER.info("Saving application settings")
             val file = this.getConfigFile()
             val json = if (file.isFile) {
                 try {
@@ -122,6 +123,7 @@ class AppConfiguration {
             file.parentFile.mkdirs()
             Files.writeString(file.toPath(), GSON.toJson(json), StandardCharsets.UTF_8)
             this.configJson = json
+            Publisher.LOGGER.info("Application settings saved")
         }
 
         private fun getConfigDirectory(): File {
@@ -251,8 +253,10 @@ class AppConfiguration {
         fun getVersionSupport(): List<String> {
             val cached = this.readUnexpiredVersionCache()
             if (!cached.isNullOrEmpty()) {
+                Publisher.LOGGER.info("Using cached Minecraft version list (${cached.size} versions)")
                 return cached
             }
+            Publisher.LOGGER.info("Fetching Minecraft version list from Modrinth")
             val versions = this.listMinecraftVersions()
             val file = File(this.getConfigDirectory(), "cache.json")
             file.parentFile.mkdirs()
@@ -262,6 +266,7 @@ class AppConfiguration {
             versions.forEach { array.add(it) }
             json.add("versions", array)
             Files.writeString(file.toPath(), GSON.toJson(json), StandardCharsets.UTF_8)
+            Publisher.LOGGER.info("Fetched ${versions.size} Minecraft versions")
             return versions
         }
 

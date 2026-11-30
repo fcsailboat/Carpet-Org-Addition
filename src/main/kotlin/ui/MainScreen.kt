@@ -40,9 +40,11 @@ class MainScreen : Application() {
         this.loadIcons(stage)
         stage.show()
         stage.centerOnScreen()
+        Publisher.LOGGER.info("Publisher UI started")
     }
 
     override fun stop() {
+        Publisher.LOGGER.info("Stopping Publisher")
         this.buildTab?.requestStop()
         this.mergeTab?.requestStop()
         this.pushTab?.requestStop()
@@ -51,13 +53,16 @@ class MainScreen : Application() {
     }
 
     private fun openSettings(stage: Stage) {
+        Publisher.LOGGER.info("Opening settings dialog")
         val workingDirectory = AppConfiguration.getDefaultWorkingDirectory()
         val selectionVersions = AppConfiguration.getDefaultSelectionVersions()
         val stagingDirectory = AppConfiguration.getStaging()
         val defaultSkipTests = AppConfiguration.getDefaultSkipTests()
         if (!SettingsDialog(stage).showAndWait()) {
+            Publisher.LOGGER.info("Settings dialog closed without saving")
             return
         }
+        Publisher.LOGGER.info("Settings updated")
         if (defaultSkipTests != AppConfiguration.getDefaultSkipTests()) {
             this.buildTab?.reloadSettings()
         }
@@ -97,6 +102,7 @@ class MainScreen : Application() {
             Publisher.LOGGER.error("Failed to load CSS: resource '/css/style.css' not found")
         } else {
             scene.stylesheets.add(resource.toExternalForm())
+            Publisher.LOGGER.info("Stylesheet loaded")
         }
     }
 
