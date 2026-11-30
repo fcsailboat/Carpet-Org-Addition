@@ -519,20 +519,6 @@
     -fx-padding: 0 0 2 0;
 }
 
-.log-search {
-    -fx-font-size: 12px;
-    -fx-padding: 4 8;
-    -fx-background-color: #fbfbfb;
-    -fx-background-radius: 5;
-    -fx-border-color: #d6d6d6;
-    -fx-border-radius: 5;
-    -fx-border-width: 1;
-}
-
-.log-search:focused {
-    -fx-border-color: #005fb8;
-}
-
 .log-button, .log-toggle {
     -fx-font-size: 12px;
     -fx-padding: 3 9;
@@ -561,38 +547,6 @@
 .log-toggle:disabled {
     -fx-opacity: 0.45;
     -fx-cursor: default;
-}
-
-.error-banner {
-    -fx-background-color: #fdecec;
-    -fx-background-radius: 6;
-    -fx-border-color: #f1b8b8;
-    -fx-border-radius: 6;
-    -fx-border-width: 1;
-    -fx-padding: 6 8;
-}
-
-.error-icon {
-    -fx-text-fill: #c42b1c;
-    -fx-font-size: 14px;
-    -fx-font-weight: bold;
-}
-
-.error-text {
-    -fx-text-fill: #a4262c;
-    -fx-font-size: 12px;
-}
-
-.error-button, .error-close {
-    -fx-font-size: 11px;
-    -fx-padding: 2 7;
-    -fx-background-radius: 4;
-    -fx-border-radius: 4;
-}
-
-.error-close {
-    -fx-font-size: 14px;
-    -fx-padding: 0 7;
 }
 
 .log-list {
@@ -650,7 +604,6 @@
     -fx-background-color: #e5f1fb;
     -fx-background-radius: 3;
     -fx-padding: 0 4;
-    -fx-cursor: hand;
 }
 
 .log-message {

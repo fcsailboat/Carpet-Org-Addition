@@ -1,6 +1,6 @@
 package ui
 
-import Publisher
+import javafx.beans.binding.Bindings
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
 import javafx.geometry.Orientation
@@ -15,15 +15,12 @@ import javafx.scene.paint.Color
 import javafx.scene.text.Font
 import javafx.scene.text.FontWeight
 import javafx.scene.text.Text
-import javafx.stage.FileChooser
-import java.nio.charset.StandardCharsets
-import java.nio.file.Files
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
+import javafx.scene.text.TextFlow
 
 class ProcessConsole : VBox(6.0) {
     private val lines: ObservableList<ConsoleLine> = FXCollections.observableArrayList()
     private val listView = ListView(this.lines)
+    private val autoWrap = ToggleButton("自动换行")
     private val follow = ToggleButton("跟随")
     private val placeholder = Label("暂无进程输出")
     private val inputField = TextField()
@@ -41,6 +38,13 @@ class ProcessConsole : VBox(6.0) {
     }
 
     private fun buildToolbar(): HBox {
+        this.autoWrap.styleClass.add("log-toggle")
+        this.autoWrap.tooltip = Tooltip("切换进程输出自动换行")
+        this.autoWrap.selectedProperty().addListener { _, _, _ ->
+            this.listView.fixedCellSize = if (this.autoWrap.isSelected) -1.0 else 24.0
+            this.listView.refresh()
+        }
+
         this.follow.isSelected = true
         this.follow.styleClass.add("log-toggle")
         this.follow.tooltip = Tooltip("新输出自动滚动到底部")
@@ -58,17 +62,12 @@ class ProcessConsole : VBox(6.0) {
         copy.tooltip = Tooltip("复制全部进程输出")
         copy.setOnAction { this.copyAll() }
 
-        val save = Button("保存")
-        save.styleClass.add("log-button")
-        save.tooltip = Tooltip("保存全部进程输出")
-        save.setOnAction { this.save() }
-
         val clear = Button("清空")
         clear.styleClass.add("log-button")
         clear.tooltip = Tooltip("清空进程输出")
         clear.setOnAction { this.clear() }
 
-        val toolbar = HBox(6.0, this.follow, bottom, copy, save, clear)
+        val toolbar = HBox(6.0, this.autoWrap, this.follow, bottom, copy, clear)
         toolbar.alignment = Pos.CENTER_LEFT
         toolbar.styleClass.add("process-console-toolbar")
         toolbar.maxWidth = Double.MAX_VALUE
@@ -107,8 +106,26 @@ class ProcessConsole : VBox(6.0) {
                         this.graphic = null
                     } else {
                         this.text = null
-                        this.graphic = this.toLineGraphic(item)
+                        this.graphic = if (this@ProcessConsole.autoWrap.isSelected) {
+                            this.toTextFlow(item)
+                        } else {
+                            this.toLineGraphic(item)
+                        }
                     }
+                }
+
+                private fun toTextFlow(line: ConsoleLine): TextFlow {
+                    val flow = TextFlow()
+                    flow.prefWidthProperty().bind(Bindings.max(0.0, this.widthProperty().subtract(12.0)))
+                    flow.maxWidthProperty().bind(Bindings.max(0.0, this.widthProperty().subtract(12.0)))
+                    if (line.segments.isEmpty()) {
+                        flow.children.add(Text(" "))
+                        return flow
+                    }
+                    for ((str, color, bold) in line.segments) {
+                        flow.children.add(this.createText(str, color, bold))
+                    }
+                    return flow
                 }
 
                 private fun toLineGraphic(line: ConsoleLine): HBox {
@@ -119,16 +136,20 @@ class ProcessConsole : VBox(6.0) {
                         return flow
                     }
                     for ((str, color, bold) in line.segments) {
-                        val text = Text(str)
-                        text.fill = color
-                        text.font = Font.font(
-                            Font.getDefault().family,
-                            if (bold) FontWeight.BOLD else FontWeight.NORMAL,
-                            13.0
-                        )
-                        flow.children.add(text)
+                        flow.children.add(this.createText(str, color, bold))
                     }
                     return flow
+                }
+
+                private fun createText(str: String, color: Color, bold: Boolean): Text {
+                    val text = Text(str)
+                    text.fill = color
+                    text.font = Font.font(
+                        Font.getDefault().family,
+                        if (bold) FontWeight.BOLD else FontWeight.NORMAL,
+                        13.0
+                    )
+                    return text
                 }
             }
         }
@@ -224,24 +245,6 @@ class ProcessConsole : VBox(6.0) {
         val content = ClipboardContent()
         content.putString(text)
         Clipboard.getSystemClipboard().setContent(content)
-    }
-
-    private fun save() {
-        val window = this.scene?.window ?: return
-        val directory = java.io.File("publisher/logs").absoluteFile
-        directory.mkdirs()
-        val chooser = FileChooser().apply {
-            this.title = "保存进程输出"
-            this.initialDirectory = directory
-            this.initialFileName = "process-log-${LocalDateTime.now().format(FILE_NAME_FORMAT)}.log"
-            this.extensionFilters.add(FileChooser.ExtensionFilter("日志文件", "*.log"))
-        }
-        val file = chooser.showSaveDialog(window) ?: return
-        try {
-            Files.writeString(file.toPath(), this.plainText(), StandardCharsets.UTF_8)
-        } catch (e: Exception) {
-            Publisher.LOGGER.warn("Failed to save process console output", e)
-        }
     }
 
     private fun plainText(): String {
@@ -389,6 +392,5 @@ class ProcessConsole : VBox(6.0) {
 
     companion object {
         private const val MAX_LINES = 5000
-        private val FILE_NAME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
     }
 }
