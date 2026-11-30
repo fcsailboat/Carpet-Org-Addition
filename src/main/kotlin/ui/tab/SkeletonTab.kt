@@ -201,7 +201,6 @@ abstract class SkeletonTab(
 
     protected fun markStatusStopping() {
         this.setStatusDotState("stopping")
-        this.stopElapsedTimer()
     }
 
     protected fun markStatusCompleted() {
