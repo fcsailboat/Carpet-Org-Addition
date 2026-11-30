@@ -362,7 +362,7 @@ class LogPanel : VBox(6.0) {
             this.contentDisplay = ContentDisplay.GRAPHIC_ONLY
             this.styleClass.add("log-cell")
             this.timeLabel.styleClass.add("log-time")
-            this.timeLabel.minWidth = 58.0
+            this.timeLabel.minWidth = 68.0
             this.timeLabel.alignment = Pos.TOP_RIGHT
             this.levelLabel.styleClass.add("log-level")
             this.levelLabel.minWidth = 16.0
@@ -432,7 +432,7 @@ class LogPanel : VBox(6.0) {
             this.timeLabel.isManaged = true
             this.levelLabel.isVisible = true
             this.levelLabel.isManaged = true
-            this.timeLabel.text = item.time.format(this@LogPanel.timeFormatter)
+            this.timeLabel.text = "[${item.time.format(this@LogPanel.timeFormatter)}]"
             this.levelLabel.text = this@LogPanel.levelIcon(item.severity)
             this.levelLabel.styleClass.removeAll(
                 listOf(
