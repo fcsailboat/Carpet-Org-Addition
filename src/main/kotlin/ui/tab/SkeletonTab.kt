@@ -9,6 +9,7 @@ import javafx.concurrent.Task
 import javafx.concurrent.Worker
 import javafx.geometry.Insets
 import javafx.geometry.Pos
+import javafx.geometry.Side
 import javafx.scene.Node
 import javafx.scene.control.*
 import javafx.scene.layout.*
@@ -76,11 +77,13 @@ abstract class SkeletonTab(private val showProcessConsole: Boolean) : VBox() {
             return
         }
         this.logTabs.styleClass.add("log-tab-pane")
+        this.logTabs.styleClass.add("log-tab-pane-bottom")
+        this.logTabs.side = Side.BOTTOM
         this.logTabs.tabClosingPolicy = TabPane.TabClosingPolicy.UNAVAILABLE
         this.logTabs.tabDragPolicy = TabPane.TabDragPolicy.FIXED
         this.logTabs.tabs.addAll(
             Tab("详细信息", this.detailLogPanel),
-            Tab("进程运行信息", this.processConsole)
+            Tab("控制台", this.processConsole)
         )
         this.logTabs.maxWidth = Double.MAX_VALUE
         this.logTabs.maxHeight = Double.MAX_VALUE

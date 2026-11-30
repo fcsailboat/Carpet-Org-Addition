@@ -79,6 +79,9 @@ class ProcessConsole : VBox(6.0) {
         this.listView.styleClass.add("process-console-list")
         this.listView.maxWidth = Double.MAX_VALUE
         this.listView.maxHeight = Double.MAX_VALUE
+        this.placeholder.styleClass.add("log-placeholder")
+        this.placeholder.maxWidth = Double.MAX_VALUE
+        this.placeholder.alignment = Pos.CENTER
         this.listView.placeholder = this.placeholder
         this.listView.setOnScroll { event ->
             if (this.follow.isSelected && event.deltaY < 0.0) {
@@ -108,9 +111,9 @@ class ProcessConsole : VBox(6.0) {
                         val text = Text(str)
                         text.fill = color
                         text.font = Font.font(
-                            "Consolas",
+                            Font.getDefault().family,
                             if (bold) FontWeight.BOLD else FontWeight.NORMAL,
-                            12.0
+                            13.0
                         )
                         flow.children.add(text)
                     }
