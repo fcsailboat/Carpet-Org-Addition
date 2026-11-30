@@ -27,7 +27,7 @@ import javax.swing.Icon
 import javax.swing.filechooser.FileSystemView
 import kotlin.jvm.optionals.getOrNull
 
-class PublishTab : SkeletonTab() {
+class PublishTab : SkeletonTab(false) {
     private val listView = UniqueListPane<File>()
     private val fileIconCaches = HashMap<File, Image>()
     private val fileMetadataCaches = HashMap<File, ModMetadata>()
@@ -305,7 +305,7 @@ class PublishTab : SkeletonTab() {
         val mods = this.listView.toList().map { this.getMetadata(it) }
         val totals = mods.size
         this.logMessage("开始发布${totals}个文件。")
-        Publisher.LOGGER.info("Starting publish of ${totals} file(s)")
+        Publisher.LOGGER.info("Starting publish of $totals file(s)")
         val autoArchive = AppConfiguration.isAutoArchiveAfterPublish()
         val stagingRoot = if (autoArchive) AppConfiguration.getStaging() else null
         val archiveRoot = if (autoArchive) AppConfiguration.getArchive() else null

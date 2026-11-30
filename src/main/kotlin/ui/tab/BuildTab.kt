@@ -29,7 +29,7 @@ import java.io.File
 import java.nio.file.Path
 
 
-class BuildTab : SkeletonTab() {
+class BuildTab : SkeletonTab(true) {
     private val listView = UniqueListPane<String>()
     private val checkStates = HashMap<String, BooleanProperty>()
     private val stateHolder = WorkStateHolder(WorkStatus.READY)
@@ -271,9 +271,16 @@ class BuildTab : SkeletonTab() {
                                     git,
                                     workingDirectory,
                                     version,
-                                    skipTests
-                                ) { logMessageLater(it, scope = version) }
-                                builder.run()
+                                    skipTests,
+                                    { logMessageLater(it, scope = version) },
+                                    { logProcessLineLater(it) },
+                                    { process -> this@BuildTab.attachConsole(process) }
+                                )
+                                try {
+                                    builder.run()
+                                } finally {
+                                    this@BuildTab.detachConsole()
+                                }
                                 updateProgress(index.toLong() + 1, totals.toLong())
                             }
                         }
@@ -392,13 +399,23 @@ class BuildTab : SkeletonTab() {
     }
 
     private fun runGradleTask(task: String, version: String): Int? {
-        return GradleTaskRunner.run(
-            workingDirectory = AppConfiguration.getDefaultWorkingDirectory(),
-            javaPath = this.javaPath(version),
-            task = task,
-            logger = { line -> this.logMessageLater(line, scope = version) },
-            isCancelled = { this.stateHolder.cancel }
-        )
+        return try {
+            val exitCode = GradleTaskRunner.run(
+                workingDirectory = AppConfiguration.getDefaultWorkingDirectory(),
+                javaPath = this.javaPath(version),
+                task = task,
+                logger = { line -> this.logProcessLineLater(line) },
+                isCancelled = { this.stateHolder.cancel },
+                noDaemon = task == "runServer",
+                onStarted = { process -> this.attachConsole(process) }
+            )
+            if (exitCode == 0) {
+                this.logMessageLater("完成", scope = version)
+            }
+            exitCode
+        } finally {
+            this.detachConsole()
+        }
     }
 
     private fun javaPath(version: String): Path {

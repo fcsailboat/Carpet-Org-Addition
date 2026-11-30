@@ -15,14 +15,26 @@ class JarBuilder {
     private val branch: String
     private val skipTests: Boolean
     private val logger: (String) -> Unit
+    private val processLogger: (String) -> Unit
+    private val onProcessStarted: (Process) -> Unit
     private val workingDirectory: File
 
-    constructor(git: Git, workingDirectory: File, branch: String, skipTests: Boolean, logger: (String) -> Unit) {
+    constructor(
+        git: Git,
+        workingDirectory: File,
+        branch: String,
+        skipTests: Boolean,
+        logger: (String) -> Unit,
+        processLogger: (String) -> Unit,
+        onProcessStarted: (Process) -> Unit = {}
+    ) {
         this.git = git
         this.workingDirectory = workingDirectory
         this.branch = branch
         this.skipTests = skipTests
         this.logger = logger
+        this.processLogger = processLogger
+        this.onProcessStarted = onProcessStarted
     }
 
     fun run() {
@@ -105,8 +117,9 @@ class JarBuilder {
         this.logger("Java版本：$javaVersion")
         val javaPath = AppConfiguration.getJavaPath(javaVersion)
         val process = startChildProcess(command, this.workingDirectory, javaPath) { line ->
-            this.logger(line)
+            this.processLogger(line)
         }
+        this.onProcessStarted(process)
         Publisher.LOGGER.info("JAVA_HOME=${javaPath.absolutePathString()}")
         Publisher.LOGGER.info("Working directory: ${this.workingDirectory}")
         // 为依赖下载留出时间

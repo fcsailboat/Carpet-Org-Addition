@@ -362,12 +362,91 @@
 }
 
 /* ---------- 日志 ---------- */
-.message-panel > .title > .text {
-    -fx-font-size: 15px;
+.log-tab-pane {
+    -fx-background-color: transparent;
+    -fx-tab-min-height: 30px;
+    -fx-tab-max-height: 30px;
+}
+
+.log-tab-pane > .tab-header-area {
+    -fx-padding: 0;
+}
+
+.log-tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: transparent;
+}
+
+.log-tab-pane > .tab-header-area > .headers-region > .tab {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent #d6d6d6 transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 4 14;
+    -fx-cursor: hand;
+}
+
+.log-tab-pane > .tab-header-area > .headers-region > .tab:selected {
+    -fx-border-color: transparent transparent #005fb8 transparent;
+    -fx-border-width: 0 0 2 0;
+    -fx-cursor: default;
+}
+
+.log-tab-pane > .tab-header-area > .headers-region > .tab .tab-label {
+    -fx-font-size: 13px;
+    -fx-text-fill: #5c5c5c;
+}
+
+.log-tab-pane > .tab-header-area > .headers-region > .tab:selected .tab-label {
+    -fx-text-fill: #005fb8;
+}
+
+.log-tab-pane > .tab-content-area {
+    -fx-background-color: transparent;
+    -fx-padding: 6 0 0 0;
 }
 
 .log-panel {
     -fx-padding: 2;
+}
+
+.process-console {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #d6d6d6;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+
+.process-console-toolbar {
+    -fx-padding: 2 4;
+}
+
+.process-console-list {
+    -fx-background-color: #fbfbfb;
+    -fx-border-color: transparent;
+    -fx-font-family: "Consolas";
+    -fx-font-size: 12px;
+}
+
+.process-console-list .list-cell {
+    -fx-background-color: transparent;
+    -fx-padding: 0 8;
+}
+
+.process-console-list .list-cell:filled:hover {
+    -fx-background-color: #f3f6f9;
+}
+
+.process-console-list .list-cell:filled:selected {
+    -fx-background-color: #e5f1fb;
+}
+
+.console-input {
+    -fx-font-family: "Consolas";
+    -fx-font-size: 12px;
+    -fx-background-color: #ffffff;
+    -fx-border-color: #d6d6d6;
+    -fx-border-radius: 5;
+    -fx-background-radius: 5;
+    -fx-padding: 5 8;
 }
 
 .log-toolbar {

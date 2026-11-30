@@ -19,16 +19,15 @@ import javafx.scene.paint.Stop
 import javafx.scene.shape.Rectangle
 import javafx.scene.text.TextAlignment
 import javafx.util.Duration
-import ui.LogEntry
-import ui.LogEntryType
-import ui.LogPanel
-import ui.LogSeverity
+import ui.*
+import util.stripTerminalControl
+import java.nio.charset.StandardCharsets
 import java.text.DecimalFormat
 import java.time.LocalTime
 import kotlin.math.abs
 
 @Suppress("SameParameterValue")
-abstract class SkeletonTab : VBox() {
+abstract class SkeletonTab(private val showProcessConsole: Boolean) : VBox() {
     protected val leftBox = VBox(8.0)
     protected val rightBox = VBox(8.0)
     private val progressBar = ProgressBar()
@@ -43,7 +42,9 @@ abstract class SkeletonTab : VBox() {
     private val elapsedLabel = Label()
     private var elapsedTimer: Timeline? = null
     private var elapsedStartNanos = 0L
-    private val logPanel = LogPanel()
+    private val detailLogPanel = LogPanel()
+    private val processConsole = ProcessConsole()
+    private val logTabs = TabPane()
     private val contentStack = StackPane()
     private val loadingOverlay = StackPane()
     private val loadingLabel = Label()
@@ -65,17 +66,26 @@ abstract class SkeletonTab : VBox() {
         setVgrow(this.contentStack, Priority.ALWAYS)
         this.children.add(this.contentStack)
         this.addLoadingOverlay()
-        this.addMessagePanel()
+        this.addLogTabs()
     }
 
-    private fun addMessagePanel() {
-        val pane = TitledPane("详细信息", this.logPanel)
-        pane.styleClass.add("message-panel")
-        pane.isCollapsible = false
-        pane.isAnimated = false
-        pane.maxHeight = Double.MAX_VALUE
-        this.rightBox.children.add(pane)
-        setVgrow(pane, Priority.ALWAYS)
+    private fun addLogTabs() {
+        if (!this.showProcessConsole) {
+            this.rightBox.children.add(this.detailLogPanel)
+            setVgrow(this.detailLogPanel, Priority.ALWAYS)
+            return
+        }
+        this.logTabs.styleClass.add("log-tab-pane")
+        this.logTabs.tabClosingPolicy = TabPane.TabClosingPolicy.UNAVAILABLE
+        this.logTabs.tabDragPolicy = TabPane.TabDragPolicy.FIXED
+        this.logTabs.tabs.addAll(
+            Tab("详细信息", this.detailLogPanel),
+            Tab("进程运行信息", this.processConsole)
+        )
+        this.logTabs.maxWidth = Double.MAX_VALUE
+        this.logTabs.maxHeight = Double.MAX_VALUE
+        this.rightBox.children.add(this.logTabs)
+        setVgrow(this.logTabs, Priority.ALWAYS)
     }
 
     private fun addLoadingOverlay() {
@@ -352,10 +362,10 @@ abstract class SkeletonTab : VBox() {
     ) {
         val entry = LogEntry(LocalTime.now(), severity, scope, message, type)
         if (Platform.isFxApplicationThread()) {
-            this.logPanel.append(entry)
+            this.detailLogPanel.append(entry)
         } else {
             Platform.runLater {
-                this.logPanel.append(entry)
+                this.detailLogPanel.append(entry)
             }
         }
     }
@@ -368,7 +378,47 @@ abstract class SkeletonTab : VBox() {
     ) {
         val entry = LogEntry(LocalTime.now(), severity, scope, message, type)
         Platform.runLater {
-            this.logPanel.append(entry)
+            this.detailLogPanel.append(entry)
+        }
+    }
+
+    protected fun logProcessLineLater(message: String) {
+        if (!this.showProcessConsole) {
+            this.logMessageLater(message.stripTerminalControl())
+            return
+        }
+        Platform.runLater {
+            this.processConsole.appendLine(message)
+        }
+    }
+
+    protected fun attachConsole(process: Process) {
+        if (!this.showProcessConsole) {
+            return
+        }
+        Platform.runLater {
+            this.processConsole.setCommandHandler { command ->
+                this.writeProcessCommand(process, command)
+            }
+        }
+    }
+
+    protected fun detachConsole() {
+        if (!this.showProcessConsole) {
+            return
+        }
+        Platform.runLater {
+            this.processConsole.setCommandHandler(null)
+        }
+    }
+
+    private fun writeProcessCommand(process: Process, command: String): Boolean {
+        return process.isAlive && try {
+            process.outputStream.write((command + "\n").toByteArray(StandardCharsets.UTF_8))
+            process.outputStream.flush()
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 
@@ -385,12 +435,27 @@ abstract class SkeletonTab : VBox() {
     }
 
     protected fun logDividingLineLater() {
-        this.logMessageLater("", type = LogEntryType.DIVIDER)
+        val entry = LogEntry(
+            LocalTime.now(),
+            LogSeverity.INFO,
+            null,
+            "",
+            LogEntryType.DIVIDER
+        )
+        Platform.runLater {
+            this.detailLogPanel.append(entry)
+            if (this.showProcessConsole) {
+                this.processConsole.appendDivider()
+            }
+        }
     }
 
     protected fun clearMessage() {
         if (Platform.isFxApplicationThread()) {
-            this.logPanel.clear()
+            this.detailLogPanel.clear()
+            if (this.showProcessConsole) {
+                this.processConsole.clear()
+            }
         } else {
             Platform.runLater {
                 clearMessage()
@@ -399,7 +464,26 @@ abstract class SkeletonTab : VBox() {
     }
 
     protected fun logEmptyMessage() {
-        this.logMessage("", type = LogEntryType.SPACER)
+        val entry = LogEntry(
+            LocalTime.now(),
+            LogSeverity.INFO,
+            null,
+            "",
+            LogEntryType.SPACER
+        )
+        if (Platform.isFxApplicationThread()) {
+            this.detailLogPanel.append(entry)
+            if (this.showProcessConsole) {
+                this.processConsole.appendBlank()
+            }
+        } else {
+            Platform.runLater {
+                this.detailLogPanel.append(entry)
+                if (this.showProcessConsole) {
+                    this.processConsole.appendBlank()
+                }
+            }
+        }
     }
 
     protected fun setProgress(progress: Double, max: Int) {

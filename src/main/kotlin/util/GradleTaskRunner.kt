@@ -39,15 +39,24 @@ object GradleTaskRunner {
         javaPath: Path,
         task: String,
         logger: (String) -> Unit,
-        isCancelled: () -> Boolean
+        isCancelled: () -> Boolean,
+        noDaemon: Boolean = false,
+        onStarted: (Process) -> Unit = {}
     ): Int? {
         Publisher.LOGGER.info("Running Gradle task '$task' in ${workingDirectory.absolutePath}")
+        val command = ArrayList<String>()
+        command.add("gradlew")
+        if (noDaemon) {
+            command.add("--no-daemon")
+        }
+        command.add(task)
         val process = startChildProcess(
-            listOf("gradlew", task),
+            command,
             workingDirectory,
             javaPath,
             logger
         )
+        onStarted(process)
         while (process.isAlive) {
             if (isCancelled()) {
                 Publisher.LOGGER.warn("Gradle task '$task' cancelled")
@@ -65,9 +74,6 @@ object GradleTaskRunner {
         }
         val exitCode = process.exitValue()
         Publisher.LOGGER.info("Gradle task '$task' exited with code $exitCode")
-        if (exitCode == 0) {
-            logger("完成")
-        }
         return exitCode
     }
 }

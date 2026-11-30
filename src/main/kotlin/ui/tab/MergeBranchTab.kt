@@ -20,7 +20,7 @@ import java.io.IOException
 import java.nio.file.Path
 import kotlin.jvm.optionals.getOrNull
 
-class MergeBranchTab : SkeletonTab() {
+class MergeBranchTab : SkeletonTab(true) {
     private val listView = UniqueListPane<GitBranch>()
     private val checkStates = HashMap<GitBranch, BooleanProperty>()
     private var git: Git? = null
@@ -146,7 +146,7 @@ class MergeBranchTab : SkeletonTab() {
         val branches = this.getCheckedBranches()
         val totals = branches.size
         this.logMessage("开始合并，共${totals}个分支。")
-        Publisher.LOGGER.info("Starting merge of ${totals} branches: ${branches.joinToString { it.name }}")
+        Publisher.LOGGER.info("Starting merge of $totals branches: ${branches.joinToString { it.name }}")
         val task = object : Task<Unit>() {
             override fun call() = AppConfiguration.withConfigSnapshot {
                 updateProgress(0L, totals.toLong())
@@ -257,13 +257,23 @@ class MergeBranchTab : SkeletonTab() {
     }
 
     private fun runGradleTask(task: String, branch: String): Int? {
-        return GradleTaskRunner.run(
-            workingDirectory = AppConfiguration.getDefaultWorkingDirectory(),
-            javaPath = this.javaPath(branch),
-            task = task,
-            logger = { line -> this.logMessageLater(line, scope = branch) },
-            isCancelled = { this.stateHolder.cancel }
-        )
+        return try {
+            val exitCode = GradleTaskRunner.run(
+                workingDirectory = AppConfiguration.getDefaultWorkingDirectory(),
+                javaPath = this.javaPath(branch),
+                task = task,
+                logger = { line -> this.logProcessLineLater(line) },
+                isCancelled = { this.stateHolder.cancel },
+                noDaemon = task == "runServer",
+                onStarted = { process -> this.attachConsole(process) }
+            )
+            if (exitCode == 0) {
+                this.logMessageLater("完成", scope = branch)
+            }
+            exitCode
+        } finally {
+            this.detachConsole()
+        }
     }
 
     private fun javaPath(branch: String): Path {

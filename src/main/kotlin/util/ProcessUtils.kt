@@ -38,3 +38,14 @@ fun startChildProcess(
     }
     return process
 }
+
+private val ANSI_ESCAPE = Regex("\u001B\\[[0-?]*[ -/]*[@-~]")
+
+/**
+ * 去除子进程输出中的终端控制序列。
+ */
+fun String.stripTerminalControl(): String {
+    return this.replace(ANSI_ESCAPE, "")
+        .replace("\r", "")
+        .filter { it == '\t' || (it.code >= 0x20 && it.code != 0x7F) }
+}

@@ -21,13 +21,14 @@ import ui.WorkStateHolder
 import ui.WorkStatus
 import util.countOutgoingCommits
 import util.listVersionBranches
+import util.stripTerminalControl
 import java.io.File
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.util.*
 import java.util.concurrent.TimeUnit
 
-class PushTab : SkeletonTab() {
+class PushTab : SkeletonTab(true) {
     private val listView = UniqueListPane<String>()
     private val checkStates = HashMap<String, BooleanProperty>()
     private val outgoingCommitCounts = HashMap<String, Int?>()
@@ -275,6 +276,8 @@ class PushTab : SkeletonTab() {
         } catch (e: IOException) {
             throw IllegalStateException("无法启动git命令，请确认已安装Git并加入PATH", e)
         }
+        this.attachConsole(process)
+        try {
         val output = StringBuffer()
         val reader = Thread({
             try {
@@ -282,7 +285,7 @@ class PushTab : SkeletonTab() {
                     while (true) {
                         val line = input.readLine() ?: break
                         output.appendLine(line)
-                        this.logMessageLater(line, scope = target.branch)
+                        this.logProcessLineLater(line)
                     }
                 }
             } catch (e: IOException) {
@@ -320,7 +323,7 @@ class PushTab : SkeletonTab() {
             -1
         }
         if (exitCode != 0) {
-            val rawDetail = output.toString().trim()
+            val rawDetail = output.toString().trim().stripTerminalControl()
             val detail = rawDetail.lowercase()
             val message = when {
                 "could not read username" in detail ->
@@ -367,6 +370,9 @@ class PushTab : SkeletonTab() {
             }
             val original = if (rawDetail.isBlank()) "" else "；\n$rawDetail"
             throw IllegalStateException("$message$original")
+        }
+        } finally {
+            this.detachConsole()
         }
     }
 
