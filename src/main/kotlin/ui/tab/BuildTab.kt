@@ -372,7 +372,7 @@ class BuildTab : SkeletonTab(true, true) {
                     }
 
                     Worker.State.FAILED -> {
-                        this.logError("错误: ${task.exception?.asString()}")
+                        this.logError(task.exception?.asString() ?: "未知错误")
                         Publisher.LOGGER.error("${operation.logName} failed", task.exception)
                     }
 

@@ -230,7 +230,7 @@ class MergeBranchTab : SkeletonTab(true, true) {
 
                     Worker.State.FAILED -> {
                         val e = task.exception
-                        this.logError("错误: ${e?.asString()}")
+                        this.logError(e?.asString() ?: "未知错误")
                         this.logWarning("合并异常终止！")
                         Publisher.LOGGER.error("Cannot merge: ", e)
                     }

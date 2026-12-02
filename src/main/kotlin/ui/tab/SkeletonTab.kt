@@ -560,10 +560,7 @@ abstract class SkeletonTab(
     }
 
     protected fun Throwable.asString(): String {
-        if (this.message == null) {
-            return this.javaClass.simpleName
-        }
-        return "${this.javaClass.simpleName}: ${this.message}"
+        return this.message?.takeIf { it.isNotBlank() } ?: this.javaClass.simpleName
     }
 
     companion object {

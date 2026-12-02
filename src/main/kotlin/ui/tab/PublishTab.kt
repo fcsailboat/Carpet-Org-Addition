@@ -379,7 +379,7 @@ class PublishTab : SkeletonTab(false, true) {
                     Worker.State.FAILED -> {
                         this.logError("发布中止！")
                         val e = task.exception
-                        this.logError("错误: ${e?.asString()}")
+                        this.logError(e?.asString() ?: "未知错误")
                         Publisher.LOGGER.error("Publish failed", e)
                     }
 

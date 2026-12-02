@@ -239,7 +239,7 @@ class PushTab : SkeletonTab(true, true) {
                     Worker.State.FAILED -> {
                         this.logError("推送中止！")
                         val e = task.exception
-                        this.logError("错误：${e?.asString()}")
+                        this.logError(e?.asString() ?: "未知错误")
                         Publisher.LOGGER.error("Cannot push: ", e)
                     }
 
