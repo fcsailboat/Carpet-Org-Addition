@@ -583,6 +583,11 @@ class PublishTab : SkeletonTab(false, true) {
         return box
     }
 
+    fun isBusy(): Boolean {
+        return this.stateHolder.workState == PublishStatus.RUNNING ||
+                this.stateHolder.workState == PublishStatus.STOPPING
+    }
+
     fun requestStop() {
         Publisher.LOGGER.info("Stopping publish task")
         if (this.stateHolder.workState == PublishStatus.RUNNING) {

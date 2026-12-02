@@ -451,6 +451,10 @@ class PushTab : SkeletonTab(true, true) {
         }
     }
 
+    fun isBusy(): Boolean {
+        return this.stateHolder.workState != WorkStatus.READY
+    }
+
     fun requestStop() {
         Publisher.LOGGER.info("Stopping push task")
         if (this.stateHolder.workState == WorkStatus.RUNNING) {

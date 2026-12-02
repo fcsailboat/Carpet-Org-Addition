@@ -6,10 +6,7 @@ import javafx.application.Application
 import javafx.geometry.Insets
 import javafx.geometry.Pos
 import javafx.scene.Scene
-import javafx.scene.control.Button
-import javafx.scene.control.Tab
-import javafx.scene.control.TabPane
-import javafx.scene.control.Tooltip
+import javafx.scene.control.*
 import javafx.scene.image.Image
 import javafx.scene.layout.Priority
 import javafx.scene.layout.StackPane
@@ -28,11 +25,13 @@ class MainScreen : Application() {
     private var mergeTab: MergeBranchTab? = null
     private var pushTab: PushTab? = null
     private var publishTab: PublishTab? = null
+    private var closeConfirmed = false
 
     override fun start(stage: Stage) {
         val root = VBox()
         this.applyFontProfile(root)
         this.addTabPane(root, stage)
+        this.installCloseConfirmation(stage)
         val scene = Scene(root, 1040.0, 720.0)
         stage.title = "Publisher"
         stage.scene = scene
@@ -50,6 +49,33 @@ class MainScreen : Application() {
         this.pushTab?.requestStop()
         this.publishTab?.requestStop()
         this.mergeTab?.close()
+    }
+
+    private fun installCloseConfirmation(stage: Stage) {
+        stage.setOnCloseRequest { event ->
+            if (this.closeConfirmed || !this.hasRunningTasks()) {
+                return@setOnCloseRequest
+            }
+            event.consume()
+            val alert = Alert(Alert.AlertType.CONFIRMATION)
+            alert.title = "退出 Publisher"
+            alert.headerText = "有任务正在运行"
+            alert.contentText = "退出会中断当前任务，任务可能停在中间状态。确定退出吗？"
+            alert.initOwner(stage)
+            DialogStyler.apply(alert)
+            val result = alert.showAndWait().orElse(null)
+            if (result == ButtonType.OK) {
+                this.closeConfirmed = true
+                stage.close()
+            }
+        }
+    }
+
+    private fun hasRunningTasks(): Boolean {
+        return this.buildTab?.isBusy() == true ||
+                this.mergeTab?.isBusy() == true ||
+                this.pushTab?.isBusy() == true ||
+                this.publishTab?.isBusy() == true
     }
 
     private fun openSettings(stage: Stage) {

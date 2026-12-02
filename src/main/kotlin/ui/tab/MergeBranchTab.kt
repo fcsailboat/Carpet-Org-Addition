@@ -409,6 +409,10 @@ class MergeBranchTab : SkeletonTab(true, true) {
         this.git = null
     }
 
+    fun isBusy(): Boolean {
+        return this.stateHolder.workState != WorkStatus.READY
+    }
+
     fun requestStop() {
         Publisher.LOGGER.info("Stopping merge task")
         if (this.stateHolder.workState == WorkStatus.RUNNING) {

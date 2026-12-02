@@ -531,6 +531,10 @@ class BuildTab : SkeletonTab(true, true) {
         this.skipTests.isSelected = AppConfiguration.getDefaultSkipTests()
     }
 
+    fun isBusy(): Boolean {
+        return this.stateHolder.workState != WorkStatus.READY
+    }
+
     fun requestStop() {
         Publisher.LOGGER.info("Stopping build task")
         if (this.stateHolder.workState == WorkStatus.RUNNING) {
