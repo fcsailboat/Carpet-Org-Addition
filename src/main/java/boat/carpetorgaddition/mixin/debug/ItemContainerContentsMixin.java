@@ -2,13 +2,13 @@ package boat.carpetorgaddition.mixin.debug;
 
 import boat.carpetorgaddition.debug.DebugSettings;
 import boat.carpetorgaddition.debug.OnlyDeveloped;
-import boat.carpetorgaddition.wheel.ItemStackCounter;
+import boat.carpetorgaddition.wheel.ItemIdentity;
+import boat.carpetorgaddition.wheel.inventory.ItemStackCollector;
 import boat.carpetorgaddition.wheel.text.LocalizationKey;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -33,10 +33,10 @@ public class ItemContainerContentsMixin {
     @Inject(method = "addToTooltip", at = @At("HEAD"), cancellable = true)
     private void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components, CallbackInfo ci) {
         if (DebugSettings.mergeShulkerTooltip.get()) {
-            ItemStackCounter counter = new ItemStackCounter();
-            this.items.forEach(optional -> optional.ifPresent(counter::add));
+            ItemStackCollector collector = new ItemStackCollector();
+            this.items.forEach(optional -> optional.ifPresent(collector::collect));
             LocalizationKey key = LocalizationKey.literal("item.container.item_count");
-            for (Object2IntMap.Entry<ItemStack> entry : counter.entrySet()) {
+            for (Object2IntMap.Entry<ItemIdentity> entry : collector.entrySet()) {
                 consumer.accept(key.translate(entry.getKey().getHoverName(), entry.getIntValue()));
             }
             ci.cancel();
