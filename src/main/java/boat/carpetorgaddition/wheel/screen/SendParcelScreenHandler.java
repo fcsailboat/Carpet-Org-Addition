@@ -7,7 +7,7 @@ import boat.carpetorgaddition.periodic.parcel.Parcel;
 import boat.carpetorgaddition.periodic.parcel.ParcelManager;
 import boat.carpetorgaddition.util.MessageUtils;
 import boat.carpetorgaddition.util.ServerUtils;
-import boat.carpetorgaddition.wheel.inventory.AutoGrowInventory;
+import boat.carpetorgaddition.wheel.inventory.ItemStackCollector;
 import boat.carpetorgaddition.wheel.text.LocalizationKey;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.commands.CommandSourceStack;
@@ -51,11 +51,11 @@ public class SendParcelScreenHandler extends ChestMenu {
         if (this.inventory.isEmpty()) {
             return;
         }
-        AutoGrowInventory autoGrowInventory = new AutoGrowInventory();
+        ItemStackCollector collector = new ItemStackCollector();
         // 合并可堆叠的物品
-        this.inventory.forEach(autoGrowInventory::addStack);
+        this.inventory.forEach(collector::collect);
         // 发送物品
-        Parcel parcel = new Parcel(this.server, this.sourcePlayer, this.recipient, autoGrowInventory, this.parcelManager.generateNumber());
+        Parcel parcel = new Parcel(this.server, this.sourcePlayer, this.recipient, collector.asInventory(), this.parcelManager.generateNumber());
         try {
             parcelManager.put(parcel);
         } catch (IOException e) {

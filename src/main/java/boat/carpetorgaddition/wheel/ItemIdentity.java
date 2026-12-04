@@ -3,7 +3,6 @@ package boat.carpetorgaddition.wheel;
 import net.minecraft.core.Holder;
 import net.minecraft.core.TypedInstance;
 import net.minecraft.core.component.*;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -23,8 +22,9 @@ public final class ItemIdentity implements TypedInstance<Item>, DataComponentGet
     private ItemStack itemStack;
     public static final ItemIdentity EMPTY = new ItemIdentity(ItemStack.EMPTY);
 
+    @SuppressWarnings("deprecation")
     public ItemIdentity(Item item, DataComponentPatch componentPatch) {
-        this.item = BuiltInRegistries.ITEM.createIntrusiveHolder(item);
+        this.item = item.builtInRegistryHolder();
         this.componentPatch = componentPatch;
         this.componentMap = PatchedDataComponentMap.fromPatch(item.components(), componentPatch);
     }
@@ -40,21 +40,21 @@ public final class ItemIdentity implements TypedInstance<Item>, DataComponentGet
     }
 
     public ItemStack asItemStack() {
-        return this.asItemStack(1);
-    }
-
-    public ItemStack asItemStack(int count) {
         if (this.itemStack == null) {
-            this.itemStack = new ItemStack(this.item, count, this.componentPatch);
+            this.itemStack = this.createItemStack(1);
         }
         return this.itemStack;
+    }
+
+    public ItemStack createItemStack(int count) {
+        return new ItemStack(this.item, count, this.componentPatch);
     }
 
     public Item getItem() {
         return item.value();
     }
 
-    public boolean is(ItemStack itemStack) {
+    public boolean matches(ItemStack itemStack) {
         return this.is(itemStack.getItem()) && Objects.equals(this.componentMap, itemStack.getComponents());
     }
 
@@ -62,7 +62,7 @@ public final class ItemIdentity implements TypedInstance<Item>, DataComponentGet
         return this.asItemStack().getHoverName();
     }
 
-    public int getMaxCount() {
+    public int getMaxStackSize() {
         return this.getOrDefault(DataComponents.MAX_STACK_SIZE, 1);
     }
 

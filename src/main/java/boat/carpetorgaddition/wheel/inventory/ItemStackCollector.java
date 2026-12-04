@@ -36,8 +36,8 @@ public class ItemStackCollector {
         }
         Object2IntMap.Entry<ItemIdentity> entry = this.collector.object2IntEntrySet().iterator().next();
         ItemIdentity identity = entry.getKey();
-        int count = Math.min(entry.getIntValue(), identity.getMaxCount());
-        ItemStack result = identity.asItemStack(count);
+        int count = Math.min(entry.getIntValue(), identity.getMaxStackSize());
+        ItemStack result = identity.createItemStack(count);
         int remaining = entry.getIntValue() - count;
         if (remaining > 0) {
             this.collector.put(identity, remaining);
@@ -69,8 +69,8 @@ public class ItemStackCollector {
             int remaining = entry.getIntValue();
             while (remaining > 0) {
                 ItemIdentity identity = entry.getKey();
-                int count = Math.min(remaining, identity.getMaxCount());
-                ItemStack result = identity.asItemStack(count);
+                int count = Math.min(remaining, identity.getMaxStackSize());
+                ItemStack result = identity.createItemStack(count);
                 list.add(result);
                 remaining -= count;
             }

@@ -1215,7 +1215,7 @@ public class BedrockAction extends AbstractPlayerAction {
         // 丢弃一组最多的物品，预留一个空槽位，后面向堆叠的空潜影盒中放入物品时会用到
         // 执行到这里时，物品栏一定是满的
         for (int i = 0; i < this.inventory.getContainerSize(); i++) {
-            if (most.is(this.inventory.getItem(i))) {
+            if (most.matches(this.inventory.getItem(i))) {
                 this.inventory.drop(i);
                 break;
             }
@@ -1230,7 +1230,7 @@ public class BedrockAction extends AbstractPlayerAction {
             if (itemStack.isEmpty() || InventoryUtils.isShulkerBoxItem(itemStack)) {
                 return;
             }
-            if (most.is(itemStack)) {
+            if (most.matches(itemStack)) {
                 isFoundMost = true;
                 if (this.inventory.insertWithShulkerBoxPriority(itemStack)) {
                     this.setPhase(PlayerWorkPhase.WORK);
