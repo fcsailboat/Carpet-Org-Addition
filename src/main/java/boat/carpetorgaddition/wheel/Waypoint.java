@@ -117,6 +117,7 @@ public class Waypoint {
 
     // 显示路径点
     public Component line() {
+        // TODO 现有文本难以翻译
         LocalizationKey where = LocationsCommand.KEY.then("where");
         String worldId = this.getWorldAsString();
         if (this.anotherBlockPos == null) {
