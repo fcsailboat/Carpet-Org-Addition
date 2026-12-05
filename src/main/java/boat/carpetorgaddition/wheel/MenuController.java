@@ -2,7 +2,7 @@ package boat.carpetorgaddition.wheel;
 
 import boat.carpetorgaddition.CarpetOrgAdditionSettings;
 import boat.carpetorgaddition.util.InventoryUtils;
-import boat.carpetorgaddition.wheel.inventory.AutoGrowInventory;
+import boat.carpetorgaddition.wheel.inventory.ItemStackCollector;
 import boat.carpetorgaddition.wheel.inventory.PlayerStorageInventory;
 import carpet.patches.EntityPlayerMPFake;
 import net.minecraft.core.NonNullList;
@@ -99,18 +99,18 @@ public class MenuController<T extends AbstractContainerMenu> {
         this.inventory.insertWithInventoryPriority(cursorStack);
     }
 
-    public void collect(int index, AutoGrowInventory inventory) {
+    public void collect(int index, ItemStackCollector collector) {
         InventoryUtils.assertEmptyStack(this.getCursorStack(), () -> "The item on the cursor is not empty");
         // 取出物品的过程中，输出槽位的物品可能会随着输入物品的改变而改变
         // 物品改变后，应停止取出物品，避免合成错误的物品
         Item item = this.menu.getSlot(index).getItem().getItem();
         while (true) {
             Slot slot = this.menu.getSlot(index);
-            if (slot.hasItem() && slot.mayPickup(fakePlayer) && item == slot.getItem().getItem()) {
+            if (slot.hasItem() && slot.mayPickup(this.fakePlayer) && item == slot.getItem().getItem()) {
                 // 拿取槽位上的物品
                 this.leftClick(index);
                 // 将槽位上的物品放入物品栏并清空光标上的物品
-                inventory.addStack(this.getCursorStack());
+                collector.collect(this.getCursorStack());
                 this.setCursorStack(ItemStack.EMPTY);
             } else {
                 break;

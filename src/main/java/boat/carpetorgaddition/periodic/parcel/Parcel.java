@@ -8,11 +8,9 @@ import boat.carpetorgaddition.dataupdate.nbt.NbtDataUpdater;
 import boat.carpetorgaddition.dataupdate.nbt.ParcelDataUpdater;
 import boat.carpetorgaddition.util.*;
 import boat.carpetorgaddition.wheel.Counter;
-import boat.carpetorgaddition.wheel.SimpleCounter;
 import boat.carpetorgaddition.wheel.WorldFormat;
 import boat.carpetorgaddition.wheel.common.CommonCommands;
 import boat.carpetorgaddition.wheel.common.CommonTexts;
-import boat.carpetorgaddition.wheel.inventory.AutoGrowInventory;
 import boat.carpetorgaddition.wheel.inventory.ImmutableInventory;
 import boat.carpetorgaddition.wheel.nbt.NbtReader;
 import boat.carpetorgaddition.wheel.nbt.NbtWriter;
@@ -104,19 +102,19 @@ public class Parcel implements Comparable<Parcel> {
         this.worldFormat = new WorldFormat(server, EXPRESS);
     }
 
-    private Parcel(MinecraftServer server, String sender, String recipient, @Nullable UUID uuid, Container container, int id, LocalDateTime time) {
+    private Parcel(MinecraftServer server, String sender, String recipient, @Nullable UUID uuid, Container parcels, int id, LocalDateTime time) {
         this.server = server;
         this.sender = sender;
         this.recipient = recipient;
         this.uuid = uuid;
-        this.parcels = container;
+        this.parcels = parcels;
         this.id = id;
         this.time = time;
         this.worldFormat = new WorldFormat(server, EXPRESS);
     }
 
-    public Parcel(MinecraftServer server, ServerPlayer sourcePlayer, GameProfile recipient, AutoGrowInventory autoGrowInventory, int id) {
-        this(server, PlayerUtils.getName(sourcePlayer), recipient.name(), recipient.id(), autoGrowInventory, id, LocalDateTime.now());
+    public Parcel(MinecraftServer server, ServerPlayer sourcePlayer, GameProfile recipient, Container parcels, int id) {
+        this(server, PlayerUtils.getName(sourcePlayer), recipient.name(), recipient.id(), parcels, id, LocalDateTime.now());
     }
 
     private static ItemStack getPlayerHandStack(ServerPlayer player) throws CommandSyntaxException {
@@ -181,12 +179,12 @@ public class Parcel implements Comparable<Parcel> {
         // 接收之前的物品数量
         int count = this.getCount();
         Component name = this.getDisplayName();
-        Counter<Item> before = new SimpleCounter<>();
+        Counter<Item> before = new Counter<>();
         this.getParcels().forEach(itemStack -> before.add(itemStack.getItem(), itemStack.getCount()));
         InsertResult result = insertStack(player, false);
-        Counter<Item> after = new SimpleCounter<>();
+        Counter<Item> after = new Counter<>();
         this.getParcels().forEach(itemStack -> after.add(itemStack.getItem(), itemStack.getCount()));
-        Counter<Item> counter = new SimpleCounter<>();
+        Counter<Item> counter = new Counter<>();
         for (Item item : before) {
             int remaining = before.getCount(item) - after.getCount(item);
             if (remaining > 0) {
@@ -525,7 +523,7 @@ public class Parcel implements Comparable<Parcel> {
     }
 
     public Component getItemList() {
-        Counter<Item> counter = new SimpleCounter<>();
+        Counter<Item> counter = new Counter<>();
         for (ItemStack parcel : this.getParcels()) {
             if (parcel.isEmpty()) {
                 continue;

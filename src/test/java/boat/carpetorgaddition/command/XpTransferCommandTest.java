@@ -8,8 +8,8 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
 
+@Disabled
 public class XpTransferCommandTest {
-    @Disabled
     @RepeatedTest(124)
     public void testTransferAll(@NonNull RepetitionInfo info) {
         int level = (int) Math.pow(info.getCurrentRepetition(), 4);

@@ -1,23 +1,32 @@
 package boat.carpetorgaddition.wheel;
 
-import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.Holder;
+import net.minecraft.core.TypedInstance;
+import net.minecraft.core.component.*;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
-import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
 
-public final class ItemIdentity {
-    private final Item item;
-    private final DataComponentPatch components;
+@NullMarked
+public final class ItemIdentity implements TypedInstance<Item>, DataComponentGetter {
+    private final Holder.Reference<Item> item;
+    private final DataComponentPatch componentPatch;
+    private final PatchedDataComponentMap componentMap;
     @Nullable
     private ItemStack itemStack;
+    public static final ItemIdentity EMPTY = new ItemIdentity(ItemStack.EMPTY);
 
-    public ItemIdentity(Item item, DataComponentPatch components) {
-        this.item = item;
-        this.components = components;
+    @SuppressWarnings("deprecation")
+    public ItemIdentity(Item item, DataComponentPatch componentPatch) {
+        this.item = item.builtInRegistryHolder();
+        this.componentPatch = componentPatch;
+        this.componentMap = PatchedDataComponentMap.fromPatch(item.components(), componentPatch);
     }
 
     public ItemIdentity(ItemStack itemStack) {
@@ -30,27 +39,35 @@ public final class ItemIdentity {
         this(template.item().value(), template.components());
     }
 
-    @NonNull
     public ItemStack asItemStack() {
         if (this.itemStack == null) {
-            this.itemStack = new ItemStackTemplate(this.item, this.getComponents()).create();
+            this.itemStack = this.createItemStack(1);
         }
         return this.itemStack;
     }
 
+    public ItemStack createItemStack(int count) {
+        return new ItemStack(this.item, count, this.componentPatch);
+    }
+
     public Item getItem() {
-        return item;
+        return item.value();
     }
 
-    public DataComponentPatch getComponents() {
-        return components;
+    public boolean matches(ItemStack itemStack) {
+        return this.is(itemStack.getItem()) && Objects.equals(this.componentMap, itemStack.getComponents());
     }
 
-    public boolean is(ItemStack itemStack) {
-        return this.item == itemStack.getItem() && this.components.equals(itemStack.getComponentsPatch());
+    public Component getHoverName() {
+        return this.asItemStack().getHoverName();
+    }
+
+    public int getMaxStackSize() {
+        return this.getOrDefault(DataComponents.MAX_STACK_SIZE, 1);
     }
 
     @Override
+    @NullUnmarked
     public boolean equals(Object obj) {
         if (obj == this) {
             return true;
@@ -59,11 +76,26 @@ public final class ItemIdentity {
             return false;
         }
         ItemIdentity that = (ItemIdentity) obj;
-        return Objects.equals(this.item, that.item) && Objects.equals(this.components, that.components);
+        return Objects.equals(this.item, that.item) && Objects.equals(this.componentPatch, that.componentPatch);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(item, components);
+        return Objects.hash(item, componentPatch);
+    }
+
+    @Override
+    public String toString() {
+        return "%s: %s".formatted(this.getItem(), this.componentMap);
+    }
+
+    @Override
+    public Holder<Item> typeHolder() {
+        return this.item;
+    }
+
+    @Override
+    public @Nullable <T> T get(DataComponentType<? extends T> type) {
+        return this.componentMap.get(type);
     }
 }

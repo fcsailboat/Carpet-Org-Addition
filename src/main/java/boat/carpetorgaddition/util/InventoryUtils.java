@@ -2,9 +2,10 @@ package boat.carpetorgaddition.util;
 
 import boat.carpetorgaddition.CarpetOrgAddition;
 import boat.carpetorgaddition.CarpetOrgAdditionConstants;
-import boat.carpetorgaddition.wheel.ItemStackCounter;
+import boat.carpetorgaddition.wheel.ItemIdentity;
 import boat.carpetorgaddition.wheel.inventory.ContainerComponentInventory;
 import boat.carpetorgaddition.wheel.inventory.ImmutableInventory;
+import boat.carpetorgaddition.wheel.inventory.ItemStackCollector;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -24,6 +25,7 @@ import org.jetbrains.annotations.Contract;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collector;
@@ -356,10 +358,10 @@ public class InventoryUtils {
     /**
      * 根据条件获取物品栏中数量最多的物品
      */
-    public static ItemStack findMostAbundantStack(Container inventory, Predicate<ItemStack> predicate) {
-        ItemStackCounter counter = new ItemStackCounter();
-        InventoryUtils.stream(inventory).filter(predicate).forEach(counter::add);
-        return counter.getMostOrDefault(ItemStack.EMPTY);
+    public static ItemIdentity findMostAbundantStack(Container inventory, Predicate<ItemStack> predicate) {
+        ItemStackCollector counter = new ItemStackCollector();
+        InventoryUtils.stream(inventory).filter(predicate).forEach(counter::collect);
+        return counter.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(ItemIdentity.EMPTY);
     }
 
     /**
