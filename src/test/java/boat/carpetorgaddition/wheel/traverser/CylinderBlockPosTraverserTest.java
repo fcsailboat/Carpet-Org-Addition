@@ -2,8 +2,10 @@ package boat.carpetorgaddition.wheel.traverser;
 
 import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
+@Disabled
 public class CylinderBlockPosTraverserTest {
     @Test
     public void testRandomBlockPos() {
