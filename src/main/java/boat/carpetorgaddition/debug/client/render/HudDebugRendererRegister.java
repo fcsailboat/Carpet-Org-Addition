@@ -10,7 +10,6 @@ import boat.carpetorgaddition.mixin.debug.accessor.ScreenAccessor;
 import boat.carpetorgaddition.util.IdentityUtils;
 import boat.carpetorgaddition.util.ServerUtils;
 import boat.carpetorgaddition.wheel.Counter;
-import boat.carpetorgaddition.wheel.SimpleCounter;
 import boat.carpetorgaddition.wheel.text.TextBuilder;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -146,7 +145,7 @@ public class HudDebugRendererRegister {
                         if (itemEntities.isEmpty()) {
                             return;
                         }
-                        Counter<Item> counter = new SimpleCounter<>();
+                        Counter<Item> counter = new Counter<>();
                         int experienceOrbEntityCount = 0;
                         int experienceOrbTotalValue = 0;
                         for (Entity entity : itemEntities) {
