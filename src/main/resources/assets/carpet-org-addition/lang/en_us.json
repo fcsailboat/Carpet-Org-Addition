@@ -46,7 +46,7 @@
   "carpet.rule.commandXpTransfer.desc": "Enable the /xpTransfer command to share experience between players",
   "carpet.rule.commandSpectator.desc": "Enable the /spectator command to switch between Survival and Spectator mode",
   "carpet.rule.commandFinder.desc": "Enable the /finder command to search for blocks or items within a range",
-  "carpet.rule.commandKillMe.desc": "Enable the /killme command to kill yourself",
+  "carpet.rule.commandKillMe.desc": "Enable the /killMe command to kill yourself",
   "carpet.rule.commandLocations.desc": "Enable the /locations command to manage waypoints",
   "carpet.rule.healthNotFullCanEat.desc": "Allow eating at full hunger when health is not full and saturation is 5 or less",
   "carpet.rule.canMineSpawner.desc": "Make spawners drop themselves when mined with a Silk Touch tool",
