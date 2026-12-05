@@ -5,7 +5,7 @@ import boat.carpetorgaddition.command.PlayerActionCommand;
 import boat.carpetorgaddition.exception.InfiniteLoopException;
 import boat.carpetorgaddition.util.*;
 import boat.carpetorgaddition.wheel.MenuController;
-import boat.carpetorgaddition.wheel.inventory.AutoGrowInventory;
+import boat.carpetorgaddition.wheel.inventory.ItemStackCollector;
 import boat.carpetorgaddition.wheel.predicate.ItemStackPredicate;
 import boat.carpetorgaddition.wheel.text.LocalizationKey;
 import boat.carpetorgaddition.wheel.text.LocalizationKeys;
@@ -58,23 +58,21 @@ public class StonecuttingAction extends AbstractPlayerAction {
     protected void tick() {
         EntityPlayerMPFake fakePlayer = this.getFakePlayer();
         if (fakePlayer.containerMenu instanceof StonecutterMenu menu) {
-            AutoGrowInventory inventory = new AutoGrowInventory();
+            ItemStackCollector collector = new ItemStackCollector();
             MenuController<StonecutterMenu> controller = new MenuController<>(menu, fakePlayer);
             // 合成物品
-            this.stonecutting(controller, inventory);
+            this.stonecutting(controller, collector);
             this.nextTimeMergeEmptyShulkerBox--;
             if (this.nextTimeMergeEmptyShulkerBox <= 0) {
                 this.nextTimeMergeEmptyShulkerBox = 40;
                 controller.getInventory().mergeEmptyShulkerBox();
             }
             // 丢弃合成输出
-            for (ItemStack itemStack : inventory) {
-                EntityUtils.drop(fakePlayer, itemStack);
-            }
+            collector.drain(itemStack -> EntityUtils.drop(fakePlayer, itemStack));
         }
     }
 
-    private void stonecutting(MenuController<StonecutterMenu> controller, AutoGrowInventory inventory) {
+    private void stonecutting(MenuController<StonecutterMenu> controller, ItemStackCollector collector) {
         EntityPlayerMPFake fakePlayer = this.getFakePlayer();
         // 合成物品的次数
         int craftCount = 0;
@@ -101,7 +99,7 @@ public class StonecuttingAction extends AbstractPlayerAction {
                 controller.getMenu().clickMenuButton(fakePlayer, this.button);
                 Slot outputSlot = controller.getSlot(1);
                 if (outputSlot.hasItem()) {
-                    controller.collect(1, inventory);
+                    controller.collect(1, collector);
                     craftCount++;
                     // 限制每个游戏刻合成次数
                     int maxCount = CarpetOrgAdditionSettings.FAKE_PLAYER_MAX_ITEM_OPERATION_COUNT.value();

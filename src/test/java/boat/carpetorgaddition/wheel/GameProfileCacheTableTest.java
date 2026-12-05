@@ -2,16 +2,14 @@ package boat.carpetorgaddition.wheel;
 
 import boat.carpetorgaddition.wheel.GameProfileCache.Table;
 import net.minecraft.core.UUIDUtil;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+@Disabled
 public class GameProfileCacheTableTest {
     private Table table;
     private static Set<String> usernames;

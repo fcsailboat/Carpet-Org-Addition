@@ -443,7 +443,7 @@ public class PlayerStorageInventory implements PlayerDecomposedContainer, Sortab
             if (offHand && itemStack == offhandItem) {
                 continue;
             }
-            if (identity.is(itemStack)) {
+            if (identity.matches(itemStack)) {
                 sum += itemStack.getCount();
             }
             if (sum >= count) {

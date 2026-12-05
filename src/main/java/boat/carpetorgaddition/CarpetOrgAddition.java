@@ -3,7 +3,7 @@ package boat.carpetorgaddition;
 import boat.carpetorgaddition.debug.DebugRuleRegistrar;
 import boat.carpetorgaddition.network.NetworkPacketRegister;
 import boat.carpetorgaddition.util.IOUtils;
-import boat.carpetorgaddition.wheel.SimpleCounter;
+import boat.carpetorgaddition.wheel.Counter;
 import boat.util.docs.rule.RuleDocumentGenerator;
 import carpet.CarpetServer;
 import net.fabricmc.api.ModInitializer;
@@ -112,7 +112,7 @@ public final class CarpetOrgAddition implements ModInitializer {
         try {
             // 自有记录以来的启动次数
             int total = 0;
-            SimpleCounter<LocalDate> counter = new SimpleCounter<>();
+            Counter<LocalDate> counter = new Counter<>();
             if (file.isFile()) {
                 // 读取历史启动次数
                 List<String> list = Files.readAllLines(file.toPath());

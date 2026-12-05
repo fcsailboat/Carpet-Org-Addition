@@ -7,8 +7,9 @@ import boat.carpetorgaddition.periodic.PlayerComponentCoordinator;
 import boat.carpetorgaddition.periodic.fakeplayer.BlockExcavator;
 import boat.carpetorgaddition.periodic.fakeplayer.FakePlayerPathfinder;
 import boat.carpetorgaddition.util.*;
+import boat.carpetorgaddition.wheel.Counter;
 import boat.carpetorgaddition.wheel.HorizontalBlockPos;
-import boat.carpetorgaddition.wheel.SimpleCounter;
+import boat.carpetorgaddition.wheel.ItemIdentity;
 import boat.carpetorgaddition.wheel.common.CommonTexts;
 import boat.carpetorgaddition.wheel.inventory.ContainerComponentInventory;
 import boat.carpetorgaddition.wheel.inventory.PlayerStorageInventory;
@@ -130,7 +131,7 @@ public class BedrockAction extends AbstractPlayerAction {
     /**
      * 因处于特殊位置而无法破除的基岩
      */
-    private final SimpleCounter<BlockPos> invalidBedrock = new SimpleCounter<>();
+    private final Counter<BlockPos> invalidBedrock = new Counter<>();
     /**
      * 周围的材料物品
      */
@@ -1210,11 +1211,11 @@ public class BedrockAction extends AbstractPlayerAction {
      */
     private void collectMaterialToShulkerBox() {
         // 获取物品栏中数量最多的物品
-        ItemStack most = InventoryUtils.findMostAbundantStack(this.inventory, this::isMaterial);
+        ItemIdentity most = InventoryUtils.findMostAbundantStack(this.inventory, this::isMaterial);
         // 丢弃一组最多的物品，预留一个空槽位，后面向堆叠的空潜影盒中放入物品时会用到
         // 执行到这里时，物品栏一定是满的
         for (int i = 0; i < this.inventory.getContainerSize(); i++) {
-            if (InventoryUtils.canMerge(most, this.inventory.getItem(i))) {
+            if (most.matches(this.inventory.getItem(i))) {
                 this.inventory.drop(i);
                 break;
             }
@@ -1229,7 +1230,7 @@ public class BedrockAction extends AbstractPlayerAction {
             if (itemStack.isEmpty() || InventoryUtils.isShulkerBoxItem(itemStack)) {
                 return;
             }
-            if (InventoryUtils.canMerge(itemStack, most)) {
+            if (most.matches(itemStack)) {
                 isFoundMost = true;
                 if (this.inventory.insertWithShulkerBoxPriority(itemStack)) {
                     this.setPhase(PlayerWorkPhase.WORK);

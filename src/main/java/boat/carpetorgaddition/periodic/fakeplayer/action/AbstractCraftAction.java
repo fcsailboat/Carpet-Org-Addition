@@ -4,7 +4,7 @@ import boat.carpetorgaddition.CarpetOrgAdditionSettings;
 import boat.carpetorgaddition.exception.InfiniteLoopException;
 import boat.carpetorgaddition.util.*;
 import boat.carpetorgaddition.wheel.MenuController;
-import boat.carpetorgaddition.wheel.inventory.AutoGrowInventory;
+import boat.carpetorgaddition.wheel.inventory.ItemStackCollector;
 import boat.carpetorgaddition.wheel.predicate.ItemStackPredicate;
 import boat.carpetorgaddition.wheel.text.LocalizationKey;
 import carpet.patches.EntityPlayerMPFake;
@@ -62,20 +62,18 @@ public abstract class AbstractCraftAction extends AbstractPlayerAction {
         }
         MenuController<AbstractContainerMenu> controller = new MenuController<>(screenHandler, fakePlayer);
         // 用物品栏收集合成产物，合成完毕后一次性丢出，提前合并物品，减少卡顿
-        AutoGrowInventory inventory = new AutoGrowInventory();
-        this.craft(controller, inventory);
+        ItemStackCollector collector = new ItemStackCollector();
+        this.craft(controller, collector);
         this.nextTimeMergeEmptyShulkerBox--;
         if (this.nextTimeMergeEmptyShulkerBox <= 0) {
             this.nextTimeMergeEmptyShulkerBox = 40;
             controller.getInventory().mergeEmptyShulkerBox();
         }
         // 丢弃合成输出
-        for (ItemStack itemStack : inventory) {
-            EntityUtils.drop(fakePlayer, itemStack);
-        }
+        collector.drain(itemStack -> EntityUtils.drop(fakePlayer, itemStack));
     }
 
-    private void craft(MenuController<AbstractContainerMenu> controller, AutoGrowInventory inventory) {
+    private void craft(MenuController<AbstractContainerMenu> controller, ItemStackCollector collector) {
         // 定义变量记录成功完成合成的次数
         int craftCount = 0;
         // 记录循环次数用来在游戏可能进入死循环时抛出异常
@@ -117,7 +115,7 @@ public abstract class AbstractCraftAction extends AbstractPlayerAction {
             if (materialsCount == this.getCraftGridSize()) {
                 // 如果输出槽有物品，则丢出该物品
                 if (controller.getSlot(0).hasItem()) {
-                    controller.collect(0, inventory);
+                    controller.collect(0, collector);
                     // 合成成功，合成计数器自增
                     craftCount++;
                     // 避免在一个游戏刻内合成太多物品造成巨量卡顿

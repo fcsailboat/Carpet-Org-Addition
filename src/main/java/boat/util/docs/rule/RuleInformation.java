@@ -26,7 +26,7 @@ public class RuleInformation {
         StringBuilder sb = new StringBuilder();
         // 规则名称
         String lineSeparator = System.lineSeparator();
-        sb.append("### ").append(this.translatedName).append("(").append(this.context.getName()).append(")").append(lineSeparator);
+        sb.append("### ").append(this.translatedName).append("（").append(this.context.getName()).append("）").append(lineSeparator);
         sb.append(lineSeparator);
         // 规则描述
         sb.append(this.docs).append(this.hasExtra() ? "<br>" + lineSeparator : lineSeparator);
