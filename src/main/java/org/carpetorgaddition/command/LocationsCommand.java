@@ -95,7 +95,7 @@ public class LocationsCommand extends AbstractServerCommand {
         ServerPlayerEntity player = CommandUtils.getSourcePlayer(context);
         // 获取路径点名称和位置对象
         String name = StringArgumentType.getString(context, "name");
-        if (IOUtils.isValidFileName(name)) {
+        if (IOUtils.isIllegalFileName(name)) {
             throw CommandUtils.createException("carpet.command.file.name.valid");
         }
         if (blockPos == null) {
