@@ -803,7 +803,7 @@ public class PlayerManagerCommand extends AbstractServerCommand {
         PlayerSerializationManager manager = getSerializationManager(server);
         // 玩家数据是否已存在
         String name = PlayerUtils.getName(fakePlayer);
-        if (IOUtils.isInvalidFileName(name)) {
+        if (IOUtils.isIllegalFileName(name)) {
             throw CommandUtils.createException(LocalizationKeys.File.INVALID_NAME.translate());
         }
         Optional<FakePlayerSerializer> optional = manager.get(name);
