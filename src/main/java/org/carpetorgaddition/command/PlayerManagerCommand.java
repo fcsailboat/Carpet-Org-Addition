@@ -21,7 +21,10 @@ import net.minecraft.text.MutableText;
 import org.carpetorgaddition.CarpetOrgAddition;
 import org.carpetorgaddition.CarpetOrgAdditionSettings;
 import org.carpetorgaddition.exception.CommandExecuteIOException;
-import org.carpetorgaddition.util.*;
+import org.carpetorgaddition.util.CommandUtils;
+import org.carpetorgaddition.util.IOUtils;
+import org.carpetorgaddition.util.MessageUtils;
+import org.carpetorgaddition.util.TextUtils;
 import org.carpetorgaddition.util.constant.TextConstants;
 import org.carpetorgaddition.util.fakeplayer.FakePlayerSafeAfkInterface;
 import org.carpetorgaddition.util.fakeplayer.FakePlayerSerial;
@@ -443,7 +446,7 @@ public class PlayerManagerCommand {
     private static int delete(CommandContext<ServerCommandSource> context) throws CommandSyntaxException {
         WorldFormat worldFormat = new WorldFormat(context.getSource().getServer(), FakePlayerSerial.PLAYER_DATA);
         String name = StringArgumentType.getString(context, "name");
-        File file = worldFormat.getFile(name);
+        File file = worldFormat.file(name, IOUtils.JSON_EXTENSION);
         // 文件存在且文件删除成功
         if (file.isFile() && file.delete()) {
             MessageUtils.sendCommandFeedback(context.getSource(), "carpet.commands.playerManager.delete.success");

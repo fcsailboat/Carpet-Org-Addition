@@ -105,7 +105,7 @@ public class ExpressManager {
             express.checkRecipientPermission();
         }
         // 将快递信息写入本地文件
-        NbtIo.write(express.writeNbt(), this.worldFormat.file(express.getId() + ".nbt"));
+        NbtIo.write(express.writeNbt(), this.worldFormat.file(String.valueOf(express.getId()), ".nbt"));
     }
 
     public Stream<Express> stream() {

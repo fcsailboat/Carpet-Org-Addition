@@ -316,14 +316,14 @@ public class Express implements Comparable<Express> {
      * 将快递信息保存到本地文件
      */
     public void save() throws IOException {
-        NbtIo.write(this.writeNbt(), this.worldFormat.file(this.getId() + ".nbt"));
+        NbtIo.write(this.writeNbt(), this.worldFormat.file(String.valueOf(this.getId()), ".nbt"));
     }
 
     /**
      * 删除已经完成的快递
      */
     public void delete() {
-        File file = this.worldFormat.getFile(this.getId() + ".nbt");
+        File file = this.worldFormat.file(String.valueOf(this.getId()), ".nbt");
         if (file.delete()) {
             return;
         }

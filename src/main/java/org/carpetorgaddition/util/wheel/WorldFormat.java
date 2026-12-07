@@ -58,28 +58,37 @@ public class WorldFormat {
     /**
      * 创建一个当前目录下的文件对象，只创建文件对象，不创建文件
      *
-     * @param fileName 文件名，如果没有扩展名，则自动添加json作为扩展名
+     * @param fileName 文件对象的文件名，必须是带扩展名的
      */
     public File file(String fileName) {
-        return new File(this.modFileDirectory, suppFileName(fileName));
+        return this.resolveFile(fileName);
     }
 
     /**
-     * 获取一个当前目录下的指定名称的文件对象
+     * 创建一个当前目录下的文件对象，只创建文件对象，不创建文件
      *
-     * @param fileName 文件的名称，如果没有扩展名，则自动添加一个.json作为扩展名
+     * @param fileName  文件对象的文件名
+     * @param extension 如果文件名没有扩展名，则自动添加当前参数为扩展名
      */
-    public File getFile(String fileName) {
-        fileName = suppFileName(fileName);
-        return new File(this.modFileDirectory, fileName);
+    public File file(String fileName, String extension) {
+        String end = extension.startsWith(".") ? extension : "." + extension;
+        String name = fileName.endsWith(end) ? fileName : fileName + end;
+        return resolveFile(name);
     }
 
-    // 补全文件扩展名
-    private static String suppFileName(String fileName) {
-        if (fileName.split("\\.").length == 1) {
-            return fileName + IOUtils.JSON_EXTENSION;
+    private File resolveFile(String fileName) {
+        if (!fileName.contains(".")) {
+            throw new IllegalArgumentException("File name must contain an extension: " + fileName);
         }
-        return fileName;
+        if (IOUtils.isIllegalFileName(fileName)) {
+            throw new IllegalArgumentException("Illegal file name: " + fileName);
+        }
+        Path base = this.modFileDirectory.toPath().toAbsolutePath().normalize();
+        Path path = base.resolve(fileName).normalize();
+        if (!path.startsWith(base) || path.equals(base)) {
+            throw new IllegalArgumentException("File name escapes directory: " + fileName);
+        }
+        return path.toFile();
     }
 
     /**
@@ -116,13 +125,6 @@ public class WorldFormat {
         }
         // 一些操作系统下文件排序可能不是按字母排序
         return Stream.of(files).filter(filter).sorted(Comparator.comparing(file -> file.getName().toLowerCase())).toList();
-    }
-
-    // 检查该目录下的文件是否存在
-    public boolean fileExists(String fileName) {
-        fileName = suppFileName(fileName);
-        File file = this.file(fileName);
-        return file.exists();
     }
 
     @Override
