@@ -202,10 +202,10 @@ public class IOUtils {
     }
 
     /**
-     * 文件名称是否无效
+     * 文件名称是否不合法
      */
-    public static boolean isInvalidFileName(String fileName) {
-        // 不允许以“.”开头，因为这样的文件名可能被视为隐藏文件
+    public static boolean isIllegalFileName(String fileName) {
+        // 不允许以“.”开头，防止路径穿越
         if (fileName.startsWith(".")) {
             return true;
         }
