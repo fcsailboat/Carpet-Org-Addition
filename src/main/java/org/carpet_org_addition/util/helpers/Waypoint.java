@@ -129,14 +129,14 @@ public class Waypoint {
             json.addProperty("another_z", this.anotherBlockPos.getZ());
         }
         WorldFormat worldFormat = new WorldFormat(server, WAYPOINT);
-        File file = worldFormat.createFileObject(this.name);
+        File file = worldFormat.file(this.name, WorldFormat.JSON_EXTENSION);
         WorldFormat.saveJson(file, WorldFormat.GSON, json);
     }
 
     // 从本地文件加载一个路径点对象
     public static Optional<Waypoint> load(MinecraftServer server, String name) throws IOException {
         WorldFormat worldFormat = new WorldFormat(server, WAYPOINT);
-        File file = worldFormat.getFile(name);
+        File file = worldFormat.file(name, WorldFormat.JSON_EXTENSION);
         JsonObject json = WorldFormat.loadJson(file);
         BlockPos blockPos;
         // 路径点的三个坐标

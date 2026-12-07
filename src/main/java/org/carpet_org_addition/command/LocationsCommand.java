@@ -84,7 +84,7 @@ public class LocationsCommand {
         MinecraftServer server = context.getSource().getServer();
         WorldFormat worldFormat = new WorldFormat(server, Waypoint.WAYPOINT);
         // 检查文件是否已存在
-        if (worldFormat.fileExists(name)) {
+        if (worldFormat.file(name, WorldFormat.JSON_EXTENSION).exists()) {
             throw CommandUtils.createException("carpet.commands.locations.add.fail.already_exists", name);
         }
         // 创建一个路径点对象
@@ -140,7 +140,7 @@ public class LocationsCommand {
         ServerCommandSource source = context.getSource();
         MinecraftServer server = context.getSource().getServer();
         WorldFormat worldFormat = new WorldFormat(server, Waypoint.WAYPOINT);
-        File file = worldFormat.getFile(name);
+        File file = worldFormat.file(name, WorldFormat.JSON_EXTENSION);
         try {
             // 从本地文件中读取路径点对象
             Optional<Waypoint> optional = Waypoint.load(server, file.getName());
@@ -181,7 +181,7 @@ public class LocationsCommand {
         }
         MinecraftServer server = context.getSource().getServer();
         WorldFormat worldFormat = new WorldFormat(server, Waypoint.WAYPOINT);
-        File file = worldFormat.getFile(name);
+        File file = worldFormat.file(name, WorldFormat.JSON_EXTENSION);
         try {
             // 从文件中读取路径点对象
             Optional<Waypoint> optional = Waypoint.load(server, file.getName());
@@ -207,7 +207,7 @@ public class LocationsCommand {
         String name = StringArgumentType.getString(context, "name");
         //获取路径点文件对象
         WorldFormat worldFormat = new WorldFormat(context.getSource().getServer(), Waypoint.WAYPOINT);
-        File file = worldFormat.createFileObject(name);
+        File file = worldFormat.file(name, WorldFormat.JSON_EXTENSION);
         //从本地文件删除路径点
         if (file.delete()) {
             // 成功删除
@@ -228,7 +228,7 @@ public class LocationsCommand {
         }
         String fileName = StringArgumentType.getString(context, "name");
         WorldFormat worldFormat = new WorldFormat(context.getSource().getServer(), Waypoint.WAYPOINT);
-        File file = worldFormat.createFileObject(fileName);
+        File file = worldFormat.file(fileName, WorldFormat.JSON_EXTENSION);
         try {
             Optional<Waypoint> optional = Waypoint.load(context.getSource().getServer(), file.getName());
             if (optional.isPresent()) {
