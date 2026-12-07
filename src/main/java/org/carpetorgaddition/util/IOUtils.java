@@ -215,7 +215,7 @@ public class IOUtils {
     /**
      * 检查文件名称是否有效
      */
-    public static boolean isValidFileName(String fileName) {
+    public static boolean isIllegalFileName(String fileName) {
         // 不允许以“.”开头，因为这样的文件名可能被视为隐藏文件
         if (fileName.startsWith(".")) {
             return true;
