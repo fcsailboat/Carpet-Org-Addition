@@ -11,14 +11,12 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.dimension.DimensionTypes;
 import org.carpet_org_addition.CarpetOrgAdditionSettings;
-import org.carpet_org_addition.util.MathUtils;
-import org.carpet_org_addition.util.SendMessageUtils;
-import org.carpet_org_addition.util.StringUtils;
-import org.carpet_org_addition.util.TextUtils;
+import org.carpet_org_addition.util.*;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 
 public class Location {
     //当前坐标的类型
@@ -112,7 +110,7 @@ public class Location {
         Gson gson = new Gson();
         String json = gson.toJson(location, Location.class);
         file.mkdirs();
-        File newFile = new File(file, fileName.endsWith(".json") ? fileName : fileName + ".json");
+        File newFile = resolve(file, fileName.endsWith(".json") ? fileName : fileName + ".json");
         newFile.createNewFile();
         try (BufferedWriter bw = new BufferedWriter(new FileWriter(newFile, StandardCharsets.UTF_8))) {
             bw.write(json);
@@ -125,7 +123,7 @@ public class Location {
             fileName = fileName + ".json";
         }
         StringBuilder sb;
-        try (BufferedReader br = new BufferedReader(new FileReader(new File(file, fileName), StandardCharsets.UTF_8))) {
+        try (BufferedReader br = new BufferedReader(new FileReader(resolve(file, fileName), StandardCharsets.UTF_8))) {
             sb = new StringBuilder();
             String line;
             while ((line = br.readLine()) != null) {
@@ -227,6 +225,18 @@ public class Location {
 
     public void setIllustrate(@Nullable String illustrate) {
         this.illustrate = illustrate;
+    }
+
+    public static File resolve(File directory, String fileName) {
+        if (IOUtils.isIllegalFileName(fileName)) {
+            throw new IllegalArgumentException("Illegal file name: " + fileName);
+        }
+        Path base = directory.toPath().toAbsolutePath().normalize();
+        Path path = base.resolve(fileName).normalize();
+        if (!path.startsWith(base) || path.equals(base)) {
+            throw new IllegalArgumentException("File name escapes directory: " + fileName);
+        }
+        return path.toFile();
     }
 
     public enum LocationType {

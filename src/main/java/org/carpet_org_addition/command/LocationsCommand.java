@@ -273,7 +273,7 @@ public class LocationsCommand {
         //获取路径点文件名
         String delete = StringArgumentType.getString(context, "delete");
         //获取路径点文件对象
-        File file = new File(getFile(player.getWorld()), delete + ".json");
+        File file = Location.resolve(getFile(player.getWorld()), delete + ".json");
         //从本地文件删除路径点
         // 是否删除成功
         boolean successRemove = file.delete();
