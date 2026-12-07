@@ -106,7 +106,7 @@ public class PlayerManagerCommand {
         String name = StringArgumentType.getString(context, "name");
         WorldFormat worldFormat = new WorldFormat(context.getSource().getServer(), FakePlayerSerial.PLAYER_DATA);
         try {
-            JsonObject json = WorldFormat.loadJson(worldFormat.getFile(name));
+            JsonObject json = WorldFormat.loadJson(worldFormat.file(name, WorldFormat.JSON_EXTENSION));
             // 生成假玩家
             FakePlayerSerial.spawn(name, context.getSource().getServer(), json);
         } catch (JsonParseException e) {
@@ -126,7 +126,7 @@ public class PlayerManagerCommand {
     private static int delete(CommandContext<ServerCommandSource> context) throws CommandSyntaxException {
         WorldFormat worldFormat = new WorldFormat(context.getSource().getServer(), FakePlayerSerial.PLAYER_DATA);
         String name = StringArgumentType.getString(context, "name");
-        File file = worldFormat.getFile(name);
+        File file = worldFormat.file(name, WorldFormat.JSON_EXTENSION);
         // 文件存在且文件删除成功
         if (file.isFile() && file.delete()) {
             MessageUtils.sendCommandFeedback(context.getSource(), "carpet.commands.playerManager.delete.success");

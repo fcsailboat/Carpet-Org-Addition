@@ -61,7 +61,7 @@ public class FakePlayerSerial implements JsonSerial {
      */
     public boolean save(MinecraftServer server, boolean resave) throws IOException, CommandSyntaxException {
         WorldFormat worldFormat = new WorldFormat(server, PLAYER_DATA);
-        File file = worldFormat.file(fakePlayer.getName().getString());
+        File file = worldFormat.file(fakePlayer.getName().getString(), WorldFormat.JSON_EXTENSION);
         boolean exists = file.exists();
         if (exists && !resave) {
             throw CommandSyntaxExceptionConstants.JSON_FILE_ALREADY_EXIST_EXCEPTION;
