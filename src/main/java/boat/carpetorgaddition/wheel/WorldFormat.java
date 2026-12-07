@@ -118,10 +118,7 @@ public class WorldFormat {
      * @param fileName 文件对象的文件名，必须是带扩展名的
      */
     public File file(String fileName) {
-        if (fileName.contains(".")) {
-            return new File(this.directory, fileName);
-        }
-        throw new IllegalArgumentException("File name must contain an extension: " + fileName);
+        return this.resolveFile(fileName);
     }
 
     /**
@@ -132,10 +129,23 @@ public class WorldFormat {
      */
     public File file(String fileName, String extension) {
         String end = extension.startsWith(".") ? extension : "." + extension;
-        if (fileName.endsWith(end)) {
-            return new File(this.directory, fileName);
+        String name = fileName.endsWith(end) ? fileName : fileName + end;
+        return resolveFile(name);
+    }
+
+    private File resolveFile(String fileName) {
+        if (!fileName.contains(".")) {
+            throw new IllegalArgumentException("File name must contain an extension: " + fileName);
         }
-        return new File(this.directory, fileName + end);
+        if (IOUtils.isIllegalFileName(fileName)) {
+            throw new IllegalArgumentException("Illegal file name: " + fileName);
+        }
+        Path base = this.directory.toPath().toAbsolutePath().normalize();
+        Path path = base.resolve(fileName).normalize();
+        if (!path.startsWith(base) || path.equals(base)) {
+            throw new IllegalArgumentException("File name escapes directory: " + fileName);
+        }
+        return path.toFile();
     }
 
     /**
