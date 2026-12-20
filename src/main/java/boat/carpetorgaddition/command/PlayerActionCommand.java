@@ -62,7 +62,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 public class PlayerActionCommand extends AbstractServerCommand {
-    private static final CommandPermission AI_PERMISSION = PermissionManager.registerHiddenCommand("playerAction.player.bedrock.ai", PermissionLevel.PASS);
+    private final CommandPermission aiPermission = PermissionManager.registerHiddenCommand("playerAction.player.bedrock.ai", PermissionLevel.PASS);
     public static final LocalizationKey KEY = LocalizationKeys.COMMAND.then("playerAction");
 
     public PlayerActionCommand(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext access) {
@@ -219,7 +219,7 @@ public class PlayerActionCommand extends AbstractServerCommand {
             node.then(Commands.literal(value.name().toLowerCase(Locale.ROOT))
                     .then(register(value).apply(
                             Commands.argument("ai", BoolArgumentType.bool())
-                                    .requires(AI_PERMISSION)
+                                    .requires(aiPermission)
                                     .executes(context -> {
                                         boolean ai = BoolArgumentType.getBool(context, "ai");
                                         return setBreakBedrock(context, value, ai, false);

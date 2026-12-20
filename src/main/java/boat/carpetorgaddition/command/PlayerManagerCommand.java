@@ -83,7 +83,7 @@ public class PlayerManagerCommand extends AbstractServerCommand {
     public static final LocalizationKey BATCH = KEY.then("batch");
     private static final LocalizationKey SUMMON = KEY.then("summon");
     private static final LocalizationKey STARTUP = KEY.then("info").then("startup");
-    private static final CommandPermission AUTOLOGIN = PermissionManager.register("playerManager.autologin", PermissionLevel.PASS);
+    private final CommandPermission autologin = PermissionManager.register("playerManager.autologin", PermissionLevel.PASS);
 
     public PlayerManagerCommand(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext access) {
         super(dispatcher, access);
@@ -158,7 +158,7 @@ public class PlayerManagerCommand extends AbstractServerCommand {
                                         .executes(this::modifyPlayer))
                                 .then(startupNode)
                                 .then(Commands.literal("autologin")
-                                        .requires(AUTOLOGIN)
+                                        .requires(autologin)
                                         .then(Commands.argument("autologin", BoolArgumentType.bool())
                                                 .executes(context -> this.setAutoLogin(context, false))))))
                 .then(Commands.literal("group")
@@ -194,7 +194,7 @@ public class PlayerManagerCommand extends AbstractServerCommand {
                 .then(Commands.literal("reload")
                         .executes(this::reload))
                 .then(Commands.literal("autologin")
-                        .requires(AUTOLOGIN)
+                        .requires(autologin)
                         .then(Commands.argument("name", StringArgumentType.string())
                                 .suggests(suggestSavedPlayerNames())
                                 .then(Commands.argument("autologin", BoolArgumentType.bool())
