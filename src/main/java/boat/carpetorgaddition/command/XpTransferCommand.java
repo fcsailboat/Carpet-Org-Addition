@@ -356,11 +356,11 @@ public class XpTransferCommand extends AbstractServerCommand {
          *
          * @return 转移经验的数量
          */
-        public BigInteger transferAllTo(ExperienceTransfer transfer) {
+        public BigInteger transferAllTo(ExperienceTransfer target) {
             // 转移大量经验
-            return this.transfer(() -> {
+            return this.transfer(target, () -> {
                 final BigInteger result = this.extractAllExperience();
-                this.addExperience(transfer, result);
+                this.addExperience(target, result);
                 return result;
             });
         }
@@ -370,12 +370,12 @@ public class XpTransferCommand extends AbstractServerCommand {
          *
          * @return 转移经验的数量
          */
-        public BigInteger transferHalfTo(ExperienceTransfer transfer) {
-            return this.transfer(() -> {
+        public BigInteger transferHalfTo(ExperienceTransfer target) {
+            return this.transfer(target, () -> {
                 BigInteger experience = this.extractAllExperience();
                 BigInteger half = experience.divide(BigInteger.TWO);
                 long time = System.currentTimeMillis();
-                this.addExperience(transfer, half, TIMEOUT_MILLIS);
+                this.addExperience(target, half, TIMEOUT_MILLIS);
                 long timeElapsed = System.currentTimeMillis() - time;
                 this.addExperience(this, experience.subtract(half), TIMEOUT_MILLIS - timeElapsed);
                 return half;
@@ -385,27 +385,31 @@ public class XpTransferCommand extends AbstractServerCommand {
         /**
          * 转移指定数量的经验
          */
-        public void transferTo(ExperienceTransfer transfer, BigInteger count) {
-            this.transfer(() -> {
+        public void transferTo(ExperienceTransfer target, BigInteger count) {
+            this.transfer(target, () -> {
                 BigInteger total = this.calculateTotalExperience();
                 if (count.compareTo(total) > 0) {
                     throw new XpTransferCommand.ExperienceTransferException(count, total);
                 }
                 this.clearExperience();
-                transfer.addExperience(count);
+                target.addExperience(count);
                 this.addExperience(total.subtract(count));
                 return count;
             });
         }
 
-        private BigInteger transfer(Supplier<BigInteger> supplier) {
-            int level = this.player.experienceLevel;
-            int point = this.getPoint();
+        private BigInteger transfer(ExperienceTransfer target, Supplier<BigInteger> supplier) {
+            int sourceSnapshotLevel = this.player.experienceLevel;
+            int sourceSnapshotPoint = this.getPoint();
+            int targetSnapshotLevel = target.player.experienceLevel;
+            int targetSnapshotPoint = target.getPoint();
             try {
                 return supplier.get();
             } catch (OperationTimeoutException e) {
-                this.player.setExperienceLevels(level);
-                this.player.setExperiencePoints(point);
+                this.player.setExperienceLevels(sourceSnapshotLevel);
+                this.player.setExperiencePoints(sourceSnapshotPoint);
+                target.player.setExperienceLevels(targetSnapshotLevel);
+                target.player.setExperiencePoints(targetSnapshotPoint);
                 throw e;
             }
         }
@@ -434,33 +438,24 @@ public class XpTransferCommand extends AbstractServerCommand {
             this.addExperience(transfer, experience, TIMEOUT_MILLIS);
         }
 
-        private void addExperience(ExperienceTransfer transfer, BigInteger experience, long timeout) {
-            int level = transfer.player.experienceLevel;
-            int point = transfer.getPoint();
-            try {
-                long time = System.currentTimeMillis();
-                // 经验值过大时舍弃部分经验，避免转移的经验超出预期
-                // 这通常是不必要的，因为玩家不太可能在正常的生存模式下得到这么多经验
-                if (experience.compareTo(BigInteger.valueOf(1000_0000_0000L)) > 0) {
-                    experience = new BigDecimal(experience).multiply(new BigDecimal("0.99999999")).toBigInteger();
-                } else if (experience.compareTo(BigInteger.valueOf(100_0000_0000L)) > 0) {
-                    experience = new BigDecimal(experience).multiply(new BigDecimal("0.9999999")).toBigInteger();
-                }
-                while (experience.compareTo(MAX_INTEGER_VALUE) >= 0) {
-                    // 经验转移必须在指定时间内完成
-                    if (System.currentTimeMillis() - time >= timeout) {
-                        throw new OperationTimeoutException();
-                    }
-                    experience = experience.subtract(MAX_INTEGER_VALUE);
-                    transfer.addExperience(Integer.MAX_VALUE);
-                }
-                transfer.addExperience(experience.intValue());
-            } catch (OperationTimeoutException e) {
-                // 操作超时，回退经验
-                transfer.player.setExperienceLevels(level);
-                transfer.player.setExperiencePoints(point);
-                throw e;
+        private void addExperience(ExperienceTransfer target, BigInteger experience, long timeout) {
+            long time = System.currentTimeMillis();
+            // 经验值过大时舍弃部分经验，避免转移的经验超出预期
+            // 这通常是不必要的，因为玩家不太可能在正常的生存模式下得到这么多经验
+            if (experience.compareTo(BigInteger.valueOf(1000_0000_0000L)) > 0) {
+                experience = new BigDecimal(experience).multiply(new BigDecimal("0.99999999")).toBigInteger();
+            } else if (experience.compareTo(BigInteger.valueOf(100_0000_0000L)) > 0) {
+                experience = new BigDecimal(experience).multiply(new BigDecimal("0.9999999")).toBigInteger();
             }
+            while (experience.compareTo(MAX_INTEGER_VALUE) >= 0) {
+                // 经验转移必须在指定时间内完成
+                if (System.currentTimeMillis() - time >= timeout) {
+                    throw new OperationTimeoutException();
+                }
+                experience = experience.subtract(MAX_INTEGER_VALUE);
+                target.addExperience(Integer.MAX_VALUE);
+            }
+            target.addExperience(experience.intValue());
         }
 
         /**
@@ -495,7 +490,7 @@ public class XpTransferCommand extends AbstractServerCommand {
                 else {
                     totalExp = (int) (2.5 * level * level - 40.5 * level + 360);
                 }
-                return BigInteger.valueOf(totalExp);
+                return BigInteger.valueOf(totalExp + xp);
             }
             BigDecimal bigLevel = BigDecimal.valueOf(level);
             BigDecimal decimal = new BigDecimal("4.5").multiply(bigLevel.multiply(bigLevel))
