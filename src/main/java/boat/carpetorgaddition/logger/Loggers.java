@@ -45,7 +45,7 @@ public class Loggers {
             LoggerBuilder.of("fakePlayerPathfinding")
                     .setType(LoggerType.FUNCTION)
                     .setHidden(true)
-                    .setUnsubscribeCallback(player -> PlayerUtils.sendNetworkPacket(player, FakePlayerPathfinderS2CPacket.of()))
+                    .addUnsubscribeCallback(player -> PlayerUtils.sendNetworkPacket(player, FakePlayerPathfinderS2CPacket.of()))
                     .build()
     );
     /**
@@ -54,8 +54,8 @@ public class Loggers {
     public static final LoggerAccessor LIBRARIAN = register(
             LoggerBuilder.of("librarian")
                     .setType(LoggerType.FUNCTION)
-                    .setSubscribeCallback(player -> PlayerUtils.sendNetworkPacket(player, new LibrarianCommodityFunctionS2CPacket(true)))
-                    .setUnsubscribeCallback(player -> PlayerUtils.sendNetworkPacket(player, new LibrarianCommodityFunctionS2CPacket(false)))
+                    .addSubscribeCallback(player -> PlayerUtils.sendNetworkPacket(player, new LibrarianCommodityFunctionS2CPacket(true)))
+                    .addUnsubscribeCallback(player -> PlayerUtils.sendNetworkPacket(player, new LibrarianCommodityFunctionS2CPacket(false)))
                     .build()
     );
 

@@ -1,6 +1,5 @@
 package boat.carpetorgaddition.logger;
 
-import boat.carpetorgaddition.CarpetOrgAddition;
 import boat.carpetorgaddition.CarpetOrgAdditionConstants;
 import boat.carpetorgaddition.exception.CarpetLoggerRegisterException;
 import carpet.logging.HUDLogger;
@@ -13,11 +12,11 @@ import java.lang.constant.ClassDesc;
 import java.lang.constant.ConstantDescs;
 import java.lang.reflect.AccessFlag;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-@SuppressWarnings("unused")
 public class LoggerBuilder {
     private static final String[] NO_OPTIONS = new String[0];
     private final String name;
@@ -27,8 +26,8 @@ public class LoggerBuilder {
     private boolean strict = false;
     private LoggerType type = LoggerType.STANDARD;
     private boolean hidden = false;
-    private Consumer<ServerPlayer> subscribeCallback = CarpetOrgAddition::pass;
-    private Consumer<ServerPlayer> unsubscribeCallback = CarpetOrgAddition::pass;
+    private final List<Consumer<ServerPlayer>> subscribeCallbacks = new ArrayList<>();
+    private final List<Consumer<ServerPlayer>> unsubscribeCallbacks = new ArrayList<>();
 
     private LoggerBuilder(String name, @Nullable String defaultValue, String[] options) {
         this.name = name;
@@ -44,6 +43,7 @@ public class LoggerBuilder {
         return new LoggerBuilder(name, null, NO_OPTIONS);
     }
 
+    @SuppressWarnings("unused")
     public LoggerBuilder setStrict(boolean strict) {
         this.strict = strict;
         return this;
@@ -59,13 +59,13 @@ public class LoggerBuilder {
         return this;
     }
 
-    public LoggerBuilder setSubscribeCallback(Consumer<ServerPlayer> subscribeCallback) {
-        this.subscribeCallback = subscribeCallback;
+    public LoggerBuilder addSubscribeCallback(Consumer<ServerPlayer> callback) {
+        this.subscribeCallbacks.add(callback);
         return this;
     }
 
-    public LoggerBuilder setUnsubscribeCallback(Consumer<ServerPlayer> unsubscribeCallback) {
-        this.unsubscribeCallback = unsubscribeCallback;
+    public LoggerBuilder addUnsubscribeCallback(Consumer<ServerPlayer> callback) {
+        this.unsubscribeCallbacks.add(callback);
         return this;
     }
 
@@ -75,7 +75,11 @@ public class LoggerBuilder {
             case STANDARD, FUNCTION -> new Logger(field, this.name, this.defaultValue, this.options, this.strict);
             case HUD -> new HUDLogger(field, this.name, this.defaultValue, this.options, this.strict);
         };
-        return new LoggerAccessor(logger, this.name, this.hidden, this.subscribeCallback, this.unsubscribeCallback);
+        return new LoggerAccessor(
+                logger, this.name, this.hidden,
+                player -> this.subscribeCallbacks.forEach(callback -> callback.accept(player)),
+                player -> this.unsubscribeCallbacks.forEach(callback -> callback.accept(player))
+        );
     }
 
     /**
