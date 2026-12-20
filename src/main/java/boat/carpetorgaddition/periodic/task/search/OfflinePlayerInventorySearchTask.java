@@ -83,12 +83,12 @@ public class OfflinePlayerInventorySearchTask extends AbstractOfflinePlayerSearc
      */
     private void statistics(Container inventory, NameAndId entry, boolean unknownPlayer, PlayerInventoryType type) {
         ItemStackStatistics statistics = new ItemStackStatistics(this.predicate);
-        statistics.statistics(inventory);
-        if (statistics.getSum() == 0) {
+        statistics.collect(inventory);
+        if (statistics.getTotalCount() == 0) {
             return;
         }
-        this.itemCount.addAndGet(statistics.getSum());
-        if (statistics.hasNestingItem()) {
+        this.itemCount.addAndGet(statistics.getTotalCount());
+        if (statistics.hasNestedItems()) {
             this.shulkerBox.set(true);
         }
         Result result = new Result(entry, statistics, unknownPlayer, type, this.server);
@@ -121,7 +121,7 @@ public class OfflinePlayerInventorySearchTask extends AbstractOfflinePlayerSearc
             return true;
         }
         int resultCount = this.results.size();
-        this.results.sort((o1, o2) -> o2.statistics().getSum() - o1.statistics().getSum());
+        this.results.sort((o1, o2) -> o2.statistics().getTotalCount() - o1.statistics().getTotalCount());
         this.pagedCollection.addContent(this.results);
         Component itemCount = getItemCount();
         Component numberOfPeople = getNumberOfPeople(resultCount);
@@ -250,7 +250,7 @@ public class OfflinePlayerInventorySearchTask extends AbstractOfflinePlayerSearc
             // 悬停提示
             Component hover = TextBuilder.combineAll("UUID: %s\n".formatted(uuid), CommonTexts.COPY_CLICK);
             // 获取物品数量，如果包含在潜影盒中找到的物品，就设置物品为斜体
-            Component count = statistics().getCountText();
+            Component count = statistics().formatCount();
             TextBuilder builder = getDisplayPlayerName(name, uuid, hover, count, this.type);
             return builder.build();
         }

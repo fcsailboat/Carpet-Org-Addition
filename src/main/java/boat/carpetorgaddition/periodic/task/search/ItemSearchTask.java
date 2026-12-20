@@ -220,12 +220,12 @@ public class ItemSearchTask extends ServerSearchTask {
     private void count(Container inventory, BlockPos blockPos, Component containerName) {
         // 是否有物品是在潜影盒中找到的
         ItemStackStatistics statistics = new ItemStackStatistics(this.predicate);
-        statistics.statistics(inventory);
-        if (statistics.getSum() == 0) {
+        statistics.collect(inventory);
+        if (statistics.getTotalCount() == 0) {
             return;
         }
-        this.count += statistics.getSum();
-        if (statistics.hasNestingItem()) {
+        this.count += statistics.getTotalCount();
+        if (statistics.hasNestedItems()) {
             this.shulkerBox = true;
         }
         this.results.add(new Result(blockPos, containerName, statistics));
@@ -248,7 +248,7 @@ public class ItemSearchTask extends ServerSearchTask {
             this.findState = FindState.END;
             return;
         }
-        this.results.sort((o1, o2) -> o2.statistics().getSum() - o1.statistics().getSum());
+        this.results.sort((o1, o2) -> o2.statistics().getTotalCount() - o1.statistics().getTotalCount());
         this.findState = FindState.FEEDBACK;
     }
 
@@ -308,7 +308,7 @@ public class ItemSearchTask extends ServerSearchTask {
         @Override
         public Component get() {
             Component pos = CommonTexts.blockPos(blockPos, ChatFormatting.GREEN);
-            return KEY.then("each").translate(pos, containerName, statistics.getCountText());
+            return KEY.then("each").translate(pos, containerName, statistics.formatCount());
         }
     }
 
