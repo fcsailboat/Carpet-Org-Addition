@@ -204,9 +204,21 @@ public class IOUtils {
     /**
      * 文件名称是否不合法
      */
-    public static boolean isIllegalFileName(String fileName) {
-        // 不允许以“.”开头，防止路径穿越
+    public static boolean isInvalidFileName(String fileName) {
+        // 不允许以“.”开头，保留名称
         if (fileName.startsWith(".")) {
+            return true;
+        }
+        // 不允许空文件
+        if (fileName.isEmpty() || removeExtension(fileName).isEmpty()) {
+            return true;
+        }
+        return isIllegalFileName(fileName);
+    }
+
+    public static boolean isIllegalFileName(String fileName) {
+        // 防止路径穿越
+        if (fileName.contains(".\\") || fileName.contains("./") || fileName.contains("..\\") || fileName.contains("../")) {
             return true;
         }
         // 不能是Windows保留文件名
