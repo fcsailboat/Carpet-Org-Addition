@@ -40,19 +40,16 @@ import net.minecraft.world.level.storage.ValueInput;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 
 public class OfflinePlayerInventorySearchTask extends AbstractOfflinePlayerSearchTask {
     /**
      * 已找到的物品数量
      */
-    private final AtomicInteger itemCount = new AtomicInteger();
+    private final AtomicLong itemCount = new AtomicLong();
     /**
      * 在已找到的物品中，是否包含在嵌套的容器中找到的物品
      */
@@ -74,14 +71,14 @@ public class OfflinePlayerInventorySearchTask extends AbstractOfflinePlayerSearc
     @Override
     protected void search(@NonNull CompoundTag nbt, NameAndId entry, boolean unknownPlayer) {
         // 统计物品栏物品
-        statistics(this.getInventory(nbt), entry, unknownPlayer, PlayerInventoryType.INVENTORY);
-        statistics(this.getEnderChest(nbt), entry, unknownPlayer, PlayerInventoryType.ENDER_CHEST);
+        this.countInventory(this.getInventory(nbt), entry, unknownPlayer, PlayerInventoryType.INVENTORY);
+        this.countInventory(this.getEnderChest(nbt), entry, unknownPlayer, PlayerInventoryType.ENDER_CHEST);
     }
 
     /**
      * 统计物品
      */
-    private void statistics(Container inventory, NameAndId entry, boolean unknownPlayer, PlayerInventoryType type) {
+    private void countInventory(Container inventory, NameAndId entry, boolean unknownPlayer, PlayerInventoryType type) {
         ItemStackStatistics statistics = new ItemStackStatistics(this.predicate);
         statistics.collect(inventory);
         if (statistics.getTotalCount() == 0) {
@@ -121,7 +118,7 @@ public class OfflinePlayerInventorySearchTask extends AbstractOfflinePlayerSearc
             return true;
         }
         int resultCount = this.results.size();
-        this.results.sort((o1, o2) -> o2.statistics().getTotalCount() - o1.statistics().getTotalCount());
+        this.results.sort(Comparator.<Result>comparingLong(result -> result.statistics().getTotalCount()).reversed());
         this.pagedCollection.addContent(this.results);
         Component itemCount = getItemCount();
         Component numberOfPeople = getNumberOfPeople(resultCount);

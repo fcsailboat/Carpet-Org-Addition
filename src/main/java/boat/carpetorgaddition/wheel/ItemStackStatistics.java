@@ -3,7 +3,7 @@ package boat.carpetorgaddition.wheel;
 import boat.carpetorgaddition.util.IdentityUtils;
 import boat.carpetorgaddition.wheel.text.LocalizationKeys;
 import boat.carpetorgaddition.wheel.text.TextBuilder;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
@@ -24,7 +24,7 @@ public class ItemStackStatistics {
     /**
      * 统计到的物品总数
      */
-    private int totalCount;
+    private long totalCount;
     /**
      * 物品谓词
      */
@@ -32,7 +32,7 @@ public class ItemStackStatistics {
     /**
      * 每一种物品的数量
      */
-    private final Counter<Item> itemCounts = new Counter<>();
+    private final LongCounter<Item> itemCounts = new LongCounter<>();
     /**
      * 用来记录哪些物品是（或有些是）从嵌套的物品栏中找到的
      */
@@ -91,7 +91,7 @@ public class ItemStackStatistics {
     private void tally(ItemStack itemStack, boolean nested, int multiplier) {
         if (this.filter.test(itemStack)) {
             Item item = itemStack.getItem();
-            int count = itemStack.getCount();
+            long count = itemStack.getCount();
             this.itemCounts.add(item, count * multiplier);
             this.totalCount += (count * multiplier);
             if (nested) {
@@ -101,7 +101,7 @@ public class ItemStackStatistics {
         this.collect(itemStack);
     }
 
-    public int getTotalCount() {
+    public long getTotalCount() {
         return this.totalCount;
     }
 
@@ -111,9 +111,9 @@ public class ItemStackStatistics {
 
     public Component formatCount() {
         ArrayList<Component> list = new ArrayList<>();
-        for (Object2IntMap.Entry<Item> entry : this.itemCounts.entrySet()) {
+        for (Object2LongMap.Entry<Item> entry : this.itemCounts.entrySet()) {
             Item item = entry.getKey();
-            Component itemCount = formatItemCount(entry.getIntValue(), item.getDefaultMaxStackSize());
+            Component itemCount = formatItemCount(entry.getLongValue(), item.getDefaultMaxStackSize());
             if (this.itemsInNestedContainers.contains(item)) {
                 TextBuilder builder = TextBuilder.fromCombined(IdentityUtils.getName(item), " ", itemCount);
                 builder.setItalic();
@@ -128,13 +128,13 @@ public class ItemStackStatistics {
         return this.itemsInNestedContainers.isEmpty() ? builder.build() : builder.setItalic().build();
     }
 
-    private Component formatItemCount(int count, int maxCount) {
+    private Component formatItemCount(long count, int maxCount) {
         // 计算物品有多少组
-        int group = count / maxCount;
+        long group = count / maxCount;
         // 计算物品余几个
-        int remainder = count % maxCount;
+        int remainder = (int) (count % maxCount);
         // 为文本添加悬停提示
-        if (group == 0) {
+        if (group == 0L) {
             return LocalizationKeys.Item.REMAINDER.translate(remainder);
         } else if (remainder == 0) {
             return LocalizationKeys.Item.GROUP.translate(group);
