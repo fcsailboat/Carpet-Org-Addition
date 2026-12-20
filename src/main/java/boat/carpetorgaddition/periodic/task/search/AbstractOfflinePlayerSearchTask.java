@@ -23,8 +23,10 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.storage.FileNameDateFormatter;
 import net.minecraft.world.level.storage.LevelResource;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -40,6 +42,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 public abstract class AbstractOfflinePlayerSearchTask extends ServerSearchTask {
     /**
@@ -92,6 +95,9 @@ public abstract class AbstractOfflinePlayerSearchTask extends ServerSearchTask {
     private volatile WorldFormat backupFileDirectory;
     private final Object backupInitLock = new Object();
     protected final PagedCollection pagedCollection;
+    @NonNull
+    @Unmodifiable
+    private volatile Set<UUID> playerListSnapshot = Set.of();
     /**
      * 开始查找的时间
      */
@@ -135,6 +141,7 @@ public abstract class AbstractOfflinePlayerSearchTask extends ServerSearchTask {
             this.noticeCancelled();
         }
         this.checkCancelled();
+        this.playerListSnapshot = this.server.getPlayerList().getPlayers().stream().map(Entity::getUUID).collect(Collectors.toUnmodifiableSet());
         switch (this.taksState) {
             case START -> {
                 this.start();
@@ -241,7 +248,7 @@ public abstract class AbstractOfflinePlayerSearchTask extends ServerSearchTask {
         }
         NameAndId entry = optional.get();
         // 不从在线玩家物品栏查找物品
-        if (this.server.getPlayerList().getPlayerByName(entry.name()) != null) {
+        if (this.playerListSnapshot.contains(entry.id())) {
             return;
         }
         ScopedValue.where(CURRENT_UUID, uuid).run(() -> this.search(nbt, entry, unknownPlayer));
