@@ -14,15 +14,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Entity.class)
 public abstract class EntityMixin {
     @Unique
-    private final Entity thisEntity = (Entity) (Object) this;
+    private final Entity self = (Entity) (Object) this;
 
     // 登山船
     @Inject(method = "maxUpStep", at = @At("HEAD"), cancellable = true)
     private void getStepHeight(CallbackInfoReturnable<Float> cir) {
-        if (CarpetOrgAdditionSettings.CLIMBING_BOAT.value()
-            && thisEntity instanceof Boat boatEntity
-            && boatEntity.getControllingPassenger() instanceof Player) {
-            cir.setReturnValue(1.0F);
+        if (CarpetOrgAdditionSettings.CLIMBING_BOAT.value() && this.self instanceof Boat boat) {
+            if (boat.getControllingPassenger() instanceof Player) {
+                cir.setReturnValue(1.0F);
+            }
         }
     }
 }

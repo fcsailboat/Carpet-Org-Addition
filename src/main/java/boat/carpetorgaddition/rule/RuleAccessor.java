@@ -51,7 +51,6 @@ public final class RuleAccessor<T> {
         return this.key;
     }
 
-    @SuppressWarnings("unused")
     public boolean isEnabled() {
         return this.rule.isEnable();
     }
