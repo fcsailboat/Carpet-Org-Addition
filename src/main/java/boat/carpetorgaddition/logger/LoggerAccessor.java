@@ -24,7 +24,7 @@ public final class LoggerAccessor {
         this.unsubscribeCallback = unsubscribeCallback;
     }
 
-    public boolean isEnable() {
+    public boolean isEnabled() {
         return this.getLogger().hasOnlineSubscribers();
     }
 

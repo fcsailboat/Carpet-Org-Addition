@@ -52,11 +52,11 @@ public final class RuleAccessor<T> {
     }
 
     public boolean isEnabled() {
-        return this.rule.isEnable();
+        return this.rule.isEnabled();
     }
 
     public boolean isDisabled() {
-        return !this.rule.isEnable();
+        return !this.rule.isEnabled();
     }
 
     @SuppressWarnings("unused")

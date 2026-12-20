@@ -39,7 +39,7 @@ public class DelayedLoginTask extends PlayerScheduleTask {
 
     @Override
     public void onCancel(CommandSourceStack source) {
-        this.markRemove();
+        this.markForRemoval();
         Component time = getDisplayTime();
         Component displayName = this.serial.getDisplayName();
         MessageUtils.sendMessage(source, KEY.then("cancel").translate(displayName, time));

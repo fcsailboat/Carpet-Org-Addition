@@ -215,7 +215,7 @@ public class OfflinePlayerInventorySearchTask extends AbstractOfflinePlayerSearc
      */
     private boolean canOpenOfflinePlayerInventory(CommandSourceStack source) {
         return CommandUtils.canUseCommand(source, CarpetSettings.commandPlayer)
-               && OpenPlayerInventoryCommandOption.isEnable(source)
+               && OpenPlayerInventoryCommandOption.isEnabled(source)
                && CarpetOrgAdditionSettings.PLAYER_COMMAND_OPEN_PLAYER_INVENTORY_OPTION.value().canOpenOfflinePlayer();
     }
 

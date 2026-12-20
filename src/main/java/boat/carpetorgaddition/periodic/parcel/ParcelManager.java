@@ -84,7 +84,7 @@ public class ParcelManager {
         }
         List<Parcel> list = this.parcels.stream()
                 .filter(parcel -> parcel.isRecipient(player))
-                .filter(parcel -> !parcel.isRecall())
+                .filter(parcel -> !parcel.isRecalled())
                 .toList();
         if (list.isEmpty()) {
             return;

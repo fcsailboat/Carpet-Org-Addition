@@ -135,12 +135,12 @@ public class PlayerActionCommand extends AbstractServerCommand {
                         .then(Commands.literal("fishing")
                                 .executes(this::setFishing))
                         .then(Commands.literal("plant")
-                                .requires(_ -> CarpetOrgAdditionConstants.isEnableHiddenFunction())
+                                .requires(_ -> CarpetOrgAdditionConstants.isHiddenFunctionEnabled())
                                 .executes(this::setPlant))
                         .then(register(Commands.literal("bedrock")
-                                .requires(_ -> CarpetOrgAdditionConstants.isEnableHiddenFunction())))
+                                .requires(_ -> CarpetOrgAdditionConstants.isHiddenFunctionEnabled())))
                         .then(Commands.literal("goto")
-                                .requires(_ -> CarpetOrgAdditionConstants.isEnableHiddenFunction())
+                                .requires(_ -> CarpetOrgAdditionConstants.isHiddenFunctionEnabled())
                                 .then(Commands.literal("block")
                                         .then(Commands.argument("target", BlockPosArgument.blockPos())
                                                 .executes(this::setGotoBlockPos)))
@@ -439,7 +439,7 @@ public class PlayerActionCommand extends AbstractServerCommand {
 
     // 设置自动种植
     private int setPlant(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        if (CarpetOrgAdditionConstants.isEnableHiddenFunction()) {
+        if (CarpetOrgAdditionConstants.isHiddenFunctionEnabled()) {
             EntityPlayerMPFake fakePlayer = CommandUtils.getArgumentFakePlayer(context);
             FakePlayerComponentCoordinator coordinator = PlayerComponentCoordinator.of(fakePlayer);
             FakePlayerActionManager actionManager = coordinator.getFakePlayerActionManager();
@@ -451,7 +451,7 @@ public class PlayerActionCommand extends AbstractServerCommand {
 
     // 设置破基岩
     private int setBreakBedrock(CommandContext<CommandSourceStack> context, BedrockAction.BedrockRegionType regionType, boolean ai, boolean timedMaterialRecycling) throws CommandSyntaxException {
-        if (CarpetOrgAdditionConstants.isEnableHiddenFunction()) {
+        if (CarpetOrgAdditionConstants.isHiddenFunctionEnabled()) {
             EntityPlayerMPFake fakePlayer = CommandUtils.getArgumentFakePlayer(context);
             MinecraftServer server = ServerUtils.getServer(fakePlayer);
             BedrockAction action = switch (regionType) {
@@ -482,7 +482,7 @@ public class PlayerActionCommand extends AbstractServerCommand {
 
     // 设置寻路到方块
     private int setGotoBlockPos(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        if (CarpetOrgAdditionConstants.isEnableHiddenFunction()) {
+        if (CarpetOrgAdditionConstants.isHiddenFunctionEnabled()) {
             BlockPos target = BlockPosArgument.getBlockPos(context, "target");
             EntityPlayerMPFake fakePlayer = CommandUtils.getArgumentFakePlayer(context);
             FakePlayerComponentCoordinator coordinator = PlayerComponentCoordinator.of(fakePlayer);
@@ -495,7 +495,7 @@ public class PlayerActionCommand extends AbstractServerCommand {
 
     // 设置寻路到实体
     private int setGotoEntity(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        if (CarpetOrgAdditionConstants.isEnableHiddenFunction()) {
+        if (CarpetOrgAdditionConstants.isHiddenFunctionEnabled()) {
             Entity target = EntityArgument.getEntity(context, "target");
             EntityPlayerMPFake fakePlayer = CommandUtils.getArgumentFakePlayer(context);
             FakePlayerComponentCoordinator coordinator = PlayerComponentCoordinator.of(fakePlayer);

@@ -303,8 +303,8 @@ public class MathUtils {
      */
     public static double horizontalDistance(Vec3 a, Vec3 b) {
         double x = a.x - b.x;
-        double y = a.z - b.z;
-        return Math.sqrt(x * x + y * y);
+        double z = a.z - b.z;
+        return Math.sqrt(x * x + z * z);
     }
 
     /**

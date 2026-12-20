@@ -58,7 +58,7 @@ public abstract class WanderingTraderManagerMixin {
     private void broadcastSpawnSuccess(WanderingTrader trader, BlockPos pos, int i, Operation<Void> original) {
         original.call(trader, pos, i);
         LoggerAccessor accessor = Loggers.WANDERING_TRADER;
-        if (accessor.isEnable() && WanderingTraderSpawnData.spawnCountdownNonNull()) {
+        if (accessor.isEnabled() && WanderingTraderSpawnData.spawnCountdownNonNull()) {
             // 获取流浪商人所在的服务器
             Optional<MinecraftServer> optional = ServerUtils.getServer(trader);
             if (optional.isEmpty()) {

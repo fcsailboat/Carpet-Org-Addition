@@ -65,7 +65,7 @@ public class Loggers {
     public static void register() {
         for (Map.Entry<String, LoggerAccessor> entry : LOGGERS.entrySet()) {
             LoggerAccessor accessor = entry.getValue();
-            if (!accessor.isHidden() || CarpetOrgAdditionConstants.isEnableHiddenFunction()) {
+            if (!accessor.isHidden() || CarpetOrgAdditionConstants.isHiddenFunctionEnabled()) {
                 LoggerRegistry.registerLogger(accessor.getName(), accessor.getLogger());
             }
         }
