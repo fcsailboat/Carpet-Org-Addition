@@ -199,7 +199,8 @@ public class BlockExcavator {
             }
             // 非创造玩家无法破坏硬度为-1的方块
             return blockState.getDestroySpeed(world, blockPos) != -1;
+        } else {
+            return false;
         }
-        return true;
     }
 }
