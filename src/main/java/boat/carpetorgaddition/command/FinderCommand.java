@@ -77,6 +77,7 @@ public class FinderCommand extends AbstractServerCommand {
     public static final String FINDER_BLOCK = "finder.block";
     public static final String FINDER_ITEM = "finder.item";
     public static final String FINDER_ITEM_FROM_OFFLINE_PLAYER = "finder.item.from.offline_player";
+    public static final String FINDER_TRADE = "finder.trade";
     public static final LocalizationKey KEY = LocalizationKeys.COMMAND.then("finder");
 
     public FinderCommand(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext access) {
@@ -115,7 +116,7 @@ public class FinderCommand extends AbstractServerCommand {
                                                 .requires(PermissionManager.register(FINDER_ITEM_FROM_OFFLINE_PLAYER, PermissionLevel.PASS))
                                                 .executes(this::searchItemFromOfflinePlayer)))))
                 .then(Commands.literal("trade")
-                        .requires(PermissionManager.register("finder.trade", PermissionLevel.PASS))
+                        .requires(PermissionManager.register(FINDER_TRADE, PermissionLevel.PASS))
                         .then(Commands.literal("item")
                                 .then(Commands.argument("itemStack", ItemPredicateArgument.itemPredicate(this.access))
                                         .executes(context -> searchTradeItem(context, DEFAULT_HORIZONTAL_RADIUS))
@@ -160,7 +161,7 @@ public class FinderCommand extends AbstractServerCommand {
         // 查找周围容器中的物品
         Level world = ServerUtils.getWorld(player);
         BlockEntityTraverser traverser = new BlockEntityTraverser(world, sourceBlockPos, radius);
-        this.checkBoxSize(traverser);
+        FinderCommand.checkBoxSize(traverser);
         CommandSourceStack source = context.getSource();
         ItemSearchTask task = new ItemSearchTask(world, predicate, traverser, source, player);
         MinecraftServer server = ServerUtils.getServer(source);
@@ -180,7 +181,7 @@ public class FinderCommand extends AbstractServerCommand {
         // 计算要查找的区域
         Level world = ServerUtils.getWorld(player);
         BlockEntityTraverser traverser = new BlockEntityTraverser(world, from, to);
-        this.checkBoxSize(traverser);
+        FinderCommand.checkBoxSize(traverser);
         CommandSourceStack source = context.getSource();
         ItemSearchTask task = new ItemSearchTask(world, predicate, traverser, source, player);
         MinecraftServer server = ServerUtils.getServer(source);
@@ -212,7 +213,7 @@ public class FinderCommand extends AbstractServerCommand {
         ServerLevel world = ServerUtils.getWorld(player);
         BlockStatePredicate predicate = BlockStatePredicate.ofPredicate(context, this.access.lookupOrThrow(Registries.BLOCK), "blockState");
         QuickBlockPosTraverser traverser = new QuickBlockPosTraverser(world, sourceBlockPos, radius, predicate.getPaletteMatcher());
-        this.checkBoxSize(traverser);
+        FinderCommand.checkBoxSize(traverser);
         CommandSourceStack source = context.getSource();
         BlockSearchTask task = new BlockSearchTask(world, sourceBlockPos, traverser, source, predicate, player);
         MinecraftServer server = ServerUtils.getServer(source);
@@ -233,7 +234,7 @@ public class FinderCommand extends AbstractServerCommand {
         ServerLevel world = ServerUtils.getWorld(player);
         BlockStatePredicate predicate = BlockStatePredicate.ofWorldEater();
         QuickBlockPosTraverser traverser = new QuickBlockPosTraverser(world, from, to, predicate.getPaletteMatcher());
-        this.checkBoxSize(traverser);
+        FinderCommand.checkBoxSize(traverser);
         CommandSourceStack source = context.getSource();
         BlockSearchTask task = new BlockSearchTask(world, sourceBlockPos, traverser, source, predicate, player);
         MinecraftServer server = ServerUtils.getServer(source);
@@ -251,7 +252,7 @@ public class FinderCommand extends AbstractServerCommand {
         BlockStatePredicate predicate = BlockStatePredicate.ofPredicate(context, this.access.lookupOrThrow(Registries.BLOCK), "blockState");
         // 计算要查找的区域
         QuickBlockPosTraverser traverser = new QuickBlockPosTraverser(ServerUtils.getWorld(player), from, to, predicate.getPaletteMatcher());
-        this.checkBoxSize(traverser);
+        FinderCommand.checkBoxSize(traverser);
         // 添加查找任务
         CommandSourceStack source = context.getSource();
         BlockSearchTask task = new BlockSearchTask(ServerUtils.getWorld(player), player.blockPosition(), traverser, source, predicate, player);
@@ -273,7 +274,7 @@ public class FinderCommand extends AbstractServerCommand {
         Level world = ServerUtils.getWorld(player);
         // 查找范围
         BlockPosTraverser traverser = new BlockPosTraverser(world, sourcePos, radius);
-        this.checkBoxSize(traverser);
+        FinderCommand.checkBoxSize(traverser);
         CommandSourceStack source = context.getSource();
         TradeItemSearchTask task = new TradeItemSearchTask(world, traverser.toBox(), sourcePos, predicate, source, player);
         // 向任务管理器添加任务
@@ -298,7 +299,7 @@ public class FinderCommand extends AbstractServerCommand {
         Level world = ServerUtils.getWorld(player);
         // 查找范围
         BlockPosTraverser traverser = new BlockPosTraverser(world, sourcePos, radius);
-        this.checkBoxSize(traverser);
+        FinderCommand.checkBoxSize(traverser);
         TradeEnchantedBookSearchTask task = new TradeEnchantedBookSearchTask(world, traverser.toBox(), sourcePos, source, predicate, player);
         // 向任务管理器添加任务
         ServerComponentCoordinator.of(server).getServerTaskManager().addTask(task, player);
@@ -326,7 +327,7 @@ public class FinderCommand extends AbstractServerCommand {
         return 1;
     }
 
-    private void checkBoxSize(WorldTraverser<?> traverser) throws CommandSyntaxException {
+    public static void checkBoxSize(WorldTraverser<?> traverser) throws CommandSyntaxException {
         int max = (MAX_HORIZONTAL_RADIUS << 1) + 1;
         if (traverser.length() > max || traverser.width() > max) {
             throw CommandUtils.createException(KEY.then("toobig").translate(max));
