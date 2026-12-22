@@ -20,11 +20,11 @@ public class FarmlandBlockMixin extends Block {
     }
 
     // 耕地防踩踏
-    @WrapOperation(method = "fallOn", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/FarmlandBlock;turnToDirt(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V"))
-    private void onLandedUpon(Entity sourceEntity, BlockState state, Level level, BlockPos pos, Operation<Void> original) {
+    @WrapOperation(method = "fallOn", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/FarmlandBlock;turnToBaseBlock(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V"))
+    private void onLandedUpon(FarmlandBlock instance, Entity sourceEntity, BlockState state, Level level, BlockPos pos, Operation<Void> original) {
         if (CarpetOrgAdditionSettings.FARMLAND_PREVENT_STEPPING.value()) {
             return;
         }
-        original.call(sourceEntity, state, level, pos);
+        original.call(instance, sourceEntity, state, level, pos);
     }
 }
