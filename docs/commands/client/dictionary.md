@@ -5,9 +5,11 @@
 - `/dictionary item <item>`：根据翻译后的物品名称查询一个物品的ID
 - `/dictionary block <block>`：根据翻译后的方块名称查询一个方块的ID
 - `/dictionary entity <entity>`：根据翻译后的实体名称查询一个实体的ID
-- `/dictionary enchantment <enchantment>`：根据翻译后的魔咒名称查询一个魔咒的ID
-- `/dictionary statusEffect <statusEffect>`：根据翻译后的状态效果名称查询一个状态效果的ID
+- `/dictionary enchant <enchant>`：根据翻译后的魔咒名称查询一个魔咒的ID
+- `/dictionary effect <effect>`：根据翻译后的状态效果名称查询一个状态效果的ID
 - `/dictionary biome <biome>`：根据翻译后的生物群系名称查询一个生物群系的ID
+- `/dictionary gamemode <gamemode>`：根据翻译后的游戏模式名称查询一个游戏模式的ID
+- `/dictionary gamerule <gamerule>`：根据翻译后的游戏规则名称查询一个游戏规则的ID
 
 ## 参数
 

@@ -4,23 +4,15 @@
 
 - `orange permission <node> <level>`：设置一些子命令的使用权限
     - 需要`4`级命令权限
-    - 支持以下命令
-        - `/finder`命令的所有子命令，以及查询离线玩家物品的命令
-        - `/navigate death`命令，此命令用来导航到指定玩家的上一次死亡位置
-        - `/playerManager schedule relogin`命令，此命令用来设置假玩家周期性上下线
-        - `/playerManager autologin`命令，此命令用来设置假玩家在服务器启动时自动登录
-        - `/mail intercept`命令，此命令用来拦截玩家发送的快递
-- `orange version`：获取`Carpet Org Additon`的版本
-- `orange ruleself <player> <rule> [<value>]`：设置一些规则不对指定玩家生效
+  - `<node>`可使用Tab补全，当前可用的权限节点有：
+- `orange version`：获取`Carpet Org Addition`的版本
+- `orange ruleself <player> <rule> [<value>]`：设置一些规则是否对指定玩家生效
     - 玩家可以为自己，也可以为假玩家，但不能是其他真玩家
-    - 如果未指定规则值，则表示查询规则是否对自己生效
+  - 如果未指定规则值，则表示查询规则是否对指定玩家生效；规则值只接受布尔值
     - 规则值永久更改，即服务器重启后仍然有效
-    - 支持以下规则：
-        - `方块掉落物直接进入物品栏`
-- `orange textclickevent ...`：用于实现在聊天界面中单击按钮后执行对应的操作
-    - `queryPlayerName`：用于通过`Mojang API`根据玩家UUID查询玩家名称
-    - `openInventory`：用来根据玩家UUID打开玩家物品栏
-    - `pageturning`：控制命令反馈的翻页
+  - `<rule>`需要使用规则ID，当前支持：
+      - `blockDropsDirectlyEnterInventory`：需要先将全局规则的值设为`custom`
+- `orange dialog`：打开模组的内置对话框
 
 ## 示例
 
@@ -28,3 +20,5 @@
     - `/orange permission finder.block ops`
 - 显示模组版本
     - `/orange version`
+- 查询Steve的方块掉落物直接进入物品栏规则是否生效
+    - `/orange ruleself Steve blockDropsDirectlyEnterInventory`
