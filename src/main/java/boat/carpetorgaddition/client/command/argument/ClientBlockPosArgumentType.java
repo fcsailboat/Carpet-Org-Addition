@@ -64,8 +64,7 @@ public class ClientBlockPosArgumentType implements ArgumentType<BlockPos> {
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         if (context.getSource() instanceof ClientSuggestionContext) {
             String string = builder.getRemaining();
-            Collection<ClientSuggestionContext.TextCoordinates> collection;
-            collection = ((ClientSuggestionContext) context.getSource()).relevantCoordinates();
+            Collection<ClientSuggestionContext.TextCoordinates> collection = ((ClientSuggestionContext) context.getSource()).relevantCoordinates();
             return SuggestionContext.suggestCoordinates(string, collection, builder, Commands.createValidator(this::parse));
         } else {
             return Suggestions.empty();

@@ -48,14 +48,14 @@ public class LibrarianCommodityTooltip implements HudElement {
     private LibrarianCommodityEntry offers = LibrarianCommodityEntry.EMPTY;
     @Nullable
     private BlockPos previous = null;
-    private boolean enable = false;
+    private boolean enabled = false;
 
     private LibrarianCommodityTooltip() {
     }
 
     public static void init() {
         HudElementRegistry.addFirst(ServerUtils.ofIdentifier("librarian_commodity_tooltip"), INSTANCE);
-        ClientPlayConnectionEvents.DISCONNECT.register((_, _) -> INSTANCE.setEnable(false));
+        ClientPlayConnectionEvents.DISCONNECT.register((_, _) -> INSTANCE.setEnabled(false));
     }
 
     public static LibrarianCommodityTooltip getInstance() {
@@ -64,7 +64,7 @@ public class LibrarianCommodityTooltip implements HudElement {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
-        if (this.enable) {
+        if (this.enabled) {
             if (ClientUtils.getCrosshairTarget() instanceof BlockHitResult hitResult) {
                 ClientLevel world = ClientUtils.getWorld();
                 BlockPos blockPos = hitResult.getBlockPos();
@@ -143,8 +143,8 @@ public class LibrarianCommodityTooltip implements HudElement {
         this.offers = offers;
     }
 
-    public void setEnable(boolean enable) {
-        this.enable = enable;
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
     }
 
     public void failure() {

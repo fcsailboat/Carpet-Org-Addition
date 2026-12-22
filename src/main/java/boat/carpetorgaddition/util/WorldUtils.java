@@ -161,7 +161,7 @@ public class WorldUtils {
     }
 
     public static void teleportIfServerWithEffect(Entity entity, Entity target) {
-        if (entity.level() instanceof ServerLevel world) {
+        if (target.level() instanceof ServerLevel world) {
             teleportWithEffect(entity, world, target.position(), target.getYRot(), target.getXRot());
         }
     }

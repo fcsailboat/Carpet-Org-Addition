@@ -101,7 +101,7 @@ public class LocationsCommand extends AbstractServerCommand {
         ServerPlayer player = CommandUtils.getSourcePlayer(context);
         // 获取路径点名称和位置对象
         String name = StringArgument.getString(context, "name");
-        if (IOUtils.isIllegalFileName(name)) {
+        if (IOUtils.isInvalidFileName(name)) {
             throw CommandUtils.createException(LocalizationKeys.File.INVALID_NAME.translate());
         }
         if (blockPos == null) {
@@ -239,6 +239,9 @@ public class LocationsCommand extends AbstractServerCommand {
         CommandSourceStack source = context.getSource();
         //获取路径点文件名
         String name = StringArgument.getString(context, "name");
+        if (IOUtils.isIllegalFileName(name)) {
+            throw CommandUtils.createException(LocalizationKeys.File.INVALID_NAME.translate());
+        }
         //获取路径点文件对象
         WorldFormat worldFormat = new WorldFormat(context.getSource().getServer(), Waypoint.WAYPOINT);
         // 获取路径点文件的对象

@@ -121,7 +121,7 @@ public class CarpetOrgAdditionClientRegister {
         });
         ClientPlayNetworking.registerGlobalReceiver(LibrarianCommodityResponseS2CPacket.ID, (payload, _) -> LibrarianCommodityTooltip.getInstance().setOffers(payload.entry()));
         ClientPlayNetworking.registerGlobalReceiver(LibrarianCommodityCacheInvalidationS2CPacket.ID, (_, _) -> LibrarianCommodityTooltip.getInstance().failure());
-        ClientPlayNetworking.registerGlobalReceiver(LibrarianCommodityFunctionS2CPacket.ID, (payload, _) -> LibrarianCommodityTooltip.getInstance().setEnable(payload.enable()));
+        ClientPlayNetworking.registerGlobalReceiver(LibrarianCommodityFunctionS2CPacket.ID, (payload, _) -> LibrarianCommodityTooltip.getInstance().setEnabled(payload.enabled()));
     }
 
     /**

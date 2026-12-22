@@ -189,7 +189,7 @@ public final class RuleFactory {
          * 将规则标记为隐藏，除非启用隐藏功能，否则隐藏的规则不会在游戏中显示
          */
         public Builder<T> setHidden() {
-            this.conditions.add(CarpetOrgAdditionConstants::isEnableHiddenFunction);
+            this.conditions.add(CarpetOrgAdditionConstants::isHiddenFunctionEnabled);
             this.addCategories(CarpetOrgAdditionSettings.HIDDEN);
             this.hidden = true;
             return this;

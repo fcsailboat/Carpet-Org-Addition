@@ -71,7 +71,7 @@ public final class CarpetOrgAddition implements ModInitializer {
         CarpetServer.manageExtension(CarpetOrgAdditionExtension.getInstance());
         // 注册网络数据包
         NetworkPacketRegister.register();
-        if (CarpetOrgAdditionConstants.isEnableHiddenFunction()) {
+        if (CarpetOrgAdditionConstants.isHiddenFunctionEnabled()) {
             CarpetOrgAddition.LOGGER.debug("Hidden feature enabled");
         }
         this.triggerEasterEgg();

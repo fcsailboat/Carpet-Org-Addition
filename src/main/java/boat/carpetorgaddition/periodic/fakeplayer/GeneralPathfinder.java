@@ -270,7 +270,7 @@ public class GeneralPathfinder implements FakePlayerPathfinder {
 
     @Override
     public void onStart() {
-        if (CarpetOrgAdditionConstants.isEnableHiddenFunction()) {
+        if (CarpetOrgAdditionConstants.isHiddenFunctionEnabled()) {
             MinecraftServer server = ServerUtils.getServer(this.fakePlayer);
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (Loggers.PATHFINDING.isSubscribed(player)) {
@@ -282,7 +282,7 @@ public class GeneralPathfinder implements FakePlayerPathfinder {
 
     @Override
     public void onStop() {
-        if (CarpetOrgAdditionConstants.isEnableHiddenFunction()) {
+        if (CarpetOrgAdditionConstants.isHiddenFunctionEnabled()) {
             MinecraftServer server = ServerUtils.getServer(this.fakePlayer);
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (Loggers.PATHFINDING.isSubscribed(player)) {

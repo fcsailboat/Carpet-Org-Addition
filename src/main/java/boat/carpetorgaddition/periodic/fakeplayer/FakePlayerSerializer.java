@@ -99,7 +99,7 @@ public class FakePlayerSerializer implements Comparable<FakePlayerSerializer> {
     /**
      * 当前对象是否已经修改，即是否需要重新保存
      */
-    private boolean isChanged = false;
+    private boolean changed = false;
     @Nullable
     private final File file;
     private final List<Listener> listeners = new ArrayList<>();
@@ -216,7 +216,7 @@ public class FakePlayerSerializer implements Comparable<FakePlayerSerializer> {
             // 译：未能成功保存玩家数据
             CarpetOrgAddition.LOGGER.warn("Failed to successfully save player data", e);
         }
-        this.isChanged = false;
+        this.changed = false;
     }
 
     /**
@@ -382,19 +382,19 @@ public class FakePlayerSerializer implements Comparable<FakePlayerSerializer> {
         this.sneaking = fakePlayer.isShiftKeyDown();
         this.simpleAction = new EntityPlayerActionPackSerial(((ServerPlayerInterface) fakePlayer).getActionPack());
         this.scriptAction = new FakePlayerActionSerializer(fakePlayer);
-        this.isChanged = true;
+        this.changed = true;
     }
 
     // 修改注释
     public void setComment(String comment) {
         this.comment = comment;
-        this.isChanged = true;
+        this.changed = true;
     }
 
     // 设置自动登录
     public void setAutologin(boolean autologin) {
         this.autologin = autologin;
-        this.isChanged = true;
+        this.changed = true;
     }
 
     /**
@@ -403,7 +403,7 @@ public class FakePlayerSerializer implements Comparable<FakePlayerSerializer> {
     public boolean addToGroup(String group) {
         if (this.groups.add(group)) {
             this.listeners.forEach(listener -> listener.addGroupAfter(group));
-            this.isChanged = true;
+            this.changed = true;
             return true;
         }
         return false;
@@ -417,7 +417,7 @@ public class FakePlayerSerializer implements Comparable<FakePlayerSerializer> {
     public boolean removeFromGroup(String group) {
         if (this.groups.remove(group)) {
             this.listeners.forEach(listener -> listener.removeGroupAfter(group));
-            this.isChanged = true;
+            this.changed = true;
             return true;
         }
         return false;
@@ -484,7 +484,7 @@ public class FakePlayerSerializer implements Comparable<FakePlayerSerializer> {
     }
 
     public boolean isChanged() {
-        return this.isChanged;
+        return this.changed;
     }
 
     @Nullable
@@ -503,7 +503,7 @@ public class FakePlayerSerializer implements Comparable<FakePlayerSerializer> {
         } else {
             this.startupActions.put(action, delay);
         }
-        this.isChanged = true;
+        this.changed = true;
     }
 
     public void addListener(Listener listener) {

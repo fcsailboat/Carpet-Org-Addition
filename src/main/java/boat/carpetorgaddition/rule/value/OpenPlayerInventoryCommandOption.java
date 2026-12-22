@@ -84,7 +84,7 @@ public enum OpenPlayerInventoryCommandOption {
         }
     }
 
-    public static boolean isEnable(CommandSourceStack source) {
+    public static boolean isEnabled(CommandSourceStack source) {
         return CarpetOrgAdditionSettings.PLAYER_COMMAND_OPEN_PLAYER_INVENTORY.value().hasPermission(source);
     }
 }

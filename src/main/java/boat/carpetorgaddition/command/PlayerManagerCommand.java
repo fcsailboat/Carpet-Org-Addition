@@ -25,6 +25,7 @@ import boat.carpetorgaddition.wheel.common.CommonTexts;
 import boat.carpetorgaddition.wheel.mixin.FakePlayerSafeAfkInterface;
 import boat.carpetorgaddition.wheel.page.PageManager;
 import boat.carpetorgaddition.wheel.page.PagedCollection;
+import boat.carpetorgaddition.wheel.permission.CommandPermission;
 import boat.carpetorgaddition.wheel.permission.PermissionLevel;
 import boat.carpetorgaddition.wheel.permission.PermissionManager;
 import boat.carpetorgaddition.wheel.text.LocalizationKey;
@@ -80,6 +81,7 @@ public class PlayerManagerCommand extends AbstractServerCommand {
     public static final LocalizationKey BATCH = KEY.then("batch");
     private static final LocalizationKey SUMMON = KEY.then("summon");
     private static final LocalizationKey STARTUP = KEY.then("info").then("startup");
+    private final CommandPermission autologin = PermissionManager.register("playerManager.autologin", PermissionLevel.PASS);
 
     public PlayerManagerCommand(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext access) {
         super(dispatcher, access);
@@ -154,7 +156,7 @@ public class PlayerManagerCommand extends AbstractServerCommand {
                                         .executes(this::modifyPlayer))
                                 .then(startupNode)
                                 .then(Commands.literal("autologin")
-                                        .requires(PermissionManager.register("playerManager.autologin", PermissionLevel.PASS))
+                                        .requires(autologin)
                                         .then(Commands.argument("autologin", BooleanArgument.bool())
                                                 .executes(context -> this.setAutoLogin(context, false))))))
                 .then(Commands.literal("group")
@@ -190,7 +192,7 @@ public class PlayerManagerCommand extends AbstractServerCommand {
                 .then(Commands.literal("reload")
                         .executes(this::reload))
                 .then(Commands.literal("autologin")
-                        .requires(PermissionManager.register("playerManager.autologin", PermissionLevel.PASS))
+                        .requires(autologin)
                         .then(Commands.argument("name", StringArgument.string())
                                 .suggests(suggestSavedPlayerNames())
                                 .then(Commands.argument("autologin", BooleanArgument.bool())
@@ -803,7 +805,7 @@ public class PlayerManagerCommand extends AbstractServerCommand {
         PlayerSerializationManager manager = getSerializationManager(server);
         // 玩家数据是否已存在
         String name = PlayerUtils.getName(fakePlayer);
-        if (IOUtils.isIllegalFileName(name)) {
+        if (IOUtils.isInvalidFileName(name)) {
             throw CommandUtils.createException(LocalizationKeys.File.INVALID_NAME.translate());
         }
         Optional<FakePlayerSerializer> optional = manager.get(name);

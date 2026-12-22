@@ -162,7 +162,7 @@ public class GotoAction extends AbstractPlayerAction {
         /**
          * 目标实体是否已被不可逆的清除
          */
-        private boolean isEntityDestroy;
+        private boolean entityDestroyed;
         /**
          * 上一次目标更新时间
          */
@@ -180,7 +180,7 @@ public class GotoAction extends AbstractPlayerAction {
         public Optional<BlockPos> get() {
             // 实体已经被删除，或不在同一维度
             EntityPlayerMPFake fakePlayer = this.supplier.get();
-            if (this.isEntityDestroy) {
+            if (this.entityDestroyed) {
                 return Optional.empty();
             }
             // 每隔3秒更新一次
@@ -199,7 +199,7 @@ public class GotoAction extends AbstractPlayerAction {
                         ServerPlayer entity = server.getPlayerList().getPlayer(player.getUUID());
                         if (entity == null) {
                             // 玩家退出了游戏
-                            this.isEntityDestroy = true;
+                            this.entityDestroyed = true;
                             return Optional.empty();
                         } else {
                             // 玩家切换了维度
@@ -209,7 +209,7 @@ public class GotoAction extends AbstractPlayerAction {
                     case LivingEntity livingEntity -> {
                         // 实体已死亡
                         if (livingEntity.isDeadOrDying()) {
-                            this.isEntityDestroy = true;
+                            this.entityDestroyed = true;
                             return Optional.empty();
                         }
                         Entity.RemovalReason reason = livingEntity.getRemovalReason();
@@ -219,7 +219,7 @@ public class GotoAction extends AbstractPlayerAction {
                         }
                         // 实体被不可逆的删除
                         if (reason.shouldDestroy()) {
-                            this.isEntityDestroy = true;
+                            this.entityDestroyed = true;
                             return Optional.empty();
                         }
                         // 实体被可逆的删除，例如区块卸载，跨越维度
@@ -227,7 +227,7 @@ public class GotoAction extends AbstractPlayerAction {
                         optional.ifPresent(value -> this.entity = value);
                     }
                     default -> {
-                        this.isEntityDestroy = true;
+                        this.entityDestroyed = true;
                         return Optional.empty();
                     }
                 }

@@ -18,7 +18,7 @@ public abstract class ServerTask {
     /**
      * 该任务是否应该被删除
      */
-    private boolean remove = false;
+    private boolean removed = false;
 
     public ServerTask(CommandSourceStack source) {
         this.source = source;
@@ -40,7 +40,7 @@ public abstract class ServerTask {
      * @return 当前任务是否已经执行结束
      */
     public final boolean execute(ServerTickRateManager tickManager) {
-        if (this.remove) {
+        if (this.removed) {
             return true;
         }
         try {
@@ -155,8 +155,8 @@ public abstract class ServerTask {
     /**
      * 将当前任务标记为已删除
      */
-    public void markRemove() {
-        this.remove = true;
+    public void markForRemoval() {
+        this.removed = true;
     }
 
     /**

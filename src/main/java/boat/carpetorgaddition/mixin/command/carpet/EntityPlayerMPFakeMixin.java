@@ -12,15 +12,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(EntityPlayerMPFake.class)
 public abstract class EntityPlayerMPFakeMixin extends ServerPlayerEntityMixin {
     @Unique
-    private boolean isDead = false;
+    private boolean dead = false;
 
     @Inject(method = "die", at = @At("HEAD"))
     private void onDeath(DamageSource cause, CallbackInfo ci) {
-        this.isDead = true;
+        this.dead = true;
     }
 
     @Override
     public boolean carpet_Org_Addition$afkTriggerFail() {
-        return this.isDead;
+        return this.dead;
     }
 }

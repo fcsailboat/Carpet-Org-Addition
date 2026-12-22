@@ -13,11 +13,7 @@ public class Counter<E> implements Iterable<E> {
     private final Object2IntMap<E> counter;
 
     public Counter() {
-        this(new Object2IntLinkedOpenHashMap<>());
-    }
-
-    public Counter(Object2IntMap<E> counter) {
-        this.counter = counter;
+        this.counter = new Object2IntLinkedOpenHashMap<>();
     }
 
     /**

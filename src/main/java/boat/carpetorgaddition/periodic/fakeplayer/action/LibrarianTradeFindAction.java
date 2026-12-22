@@ -265,8 +265,8 @@ public abstract class LibrarianTradeFindAction extends AbstractPlayerAction {
                 ItemStack costA = offer.getCostA();
                 ItemStack costB = offer.getCostB();
                 if (
-                        this.inventory.hasMaterial(new ItemIdentity(costA), costA.getCount(), false)
-                        && this.inventory.hasMaterial(new ItemIdentity(costB), costB.getCount(), false)
+                        this.inventory.hasMaterial(ItemIdentity.of(costA), costA.getCount(), false)
+                        && this.inventory.hasMaterial(ItemIdentity.of(costB), costB.getCount(), false)
                 ) {
                     TradeAction action = new TradeAction(this.server, i, false);
                     // 交易一次以锁定交易

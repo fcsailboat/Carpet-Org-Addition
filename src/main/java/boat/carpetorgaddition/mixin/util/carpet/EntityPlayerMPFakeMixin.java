@@ -43,7 +43,7 @@ public class EntityPlayerMPFakeMixin implements FakePlayerGameExitMarker {
     @Unique
     private final EntityPlayerMPFake self = (EntityPlayerMPFake) (Object) this;
     @Unique
-    private boolean mark = false;
+    private boolean exitingTheGame = false;
 
     @WrapOperation(method = "createFake", at = @At(value = "INVOKE", target = "Ljava/util/concurrent/CompletableFuture;whenCompleteAsync(Ljava/util/function/BiConsumer;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;"))
     private static <T> CompletableFuture<T> whenCompleteAsync(CompletableFuture<Optional<GameProfile>> instance, BiConsumer<? super T, ? super Throwable> action, Executor executor, Operation<CompletableFuture<T>> original) {
@@ -150,11 +150,11 @@ public class EntityPlayerMPFakeMixin implements FakePlayerGameExitMarker {
 
     @Override
     public void carpet_Org_Addition$markExitingTheGame() {
-        this.mark = true;
+        this.exitingTheGame = true;
     }
 
     @Override
     public boolean carpet_Org_Addition$isExitingTheGame() {
-        return this.mark;
+        return this.exitingTheGame;
     }
 }
