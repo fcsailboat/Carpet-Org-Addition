@@ -2,19 +2,19 @@
 
 [![License](https://img.shields.io/github/license/fcsailboat/carpet-org-addition)](https://choosealicense.com/licenses/mit/)
 [![Modrinth](https://img.shields.io/modrinth/dt/carpet-org-addition?color=00AF5C&label=Modrinth%20downloads&logo=modrinth)](https://modrinth.com/mod/carpet-org-addition)
-[![Github](https://img.shields.io/github/downloads/fcsailboat/carpet-org-addition/total?color=161616&label=Github%20downloads&logo=github)](https://github.com/fcsailboat/Carpet-Org-Addition/releases)
+[![GitHub](https://img.shields.io/github/downloads/fcsailboat/carpet-org-addition/total?color=161616&label=Github%20downloads&logo=github)](https://github.com/fcsailboat/Carpet-Org-Addition/releases)
 
 ## 前置模组
 
-| 名称          | 类型 | 链接                                                                                                                                                                       |
-|-------------|----|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 名称        | 类型 | 链接                                                                                                                                                                       |
+|-------------|------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Carpet      | 必须 | [MC百科](https://www.mcmod.cn/class/2361.html) &#124; [Modrinth](https://modrinth.com/mod/carpet) &#124; [CurseForge](https://www.curseforge.com/minecraft/mc-mods/carpet) |
 | MixinExtras | 内置 | [MC百科](https://www.mcmod.cn/class/12750.html)                                                                                                                            |
-| Fabric API  | 必须 | [MC百科](https://www.mcmod.cn/class/3124.html) &#124; [官方](https://fabricmc.net/)                                                                                          |
+| Fabric API  | 必须 | [MC百科](https://www.mcmod.cn/class/3124.html) &#124; [官方](https://fabricmc.net/)                                                                                        |
 
 ## 版本支持
 
-<p>主版本：26.1</p>
+**主版本：26.1**
 <table>
   <tr>
     <th>游戏版本</th>
@@ -26,35 +26,35 @@
     <tr>
       <td>1.19.4</td>
       <td rowspan="8">停止支持</td>
-      <td><a href="https://github.com/fcsailboat/Carpet-Org-Addition/releases/tag/v1.26.3">v1.26.3</a></td>
+      <td><a href="https://github.com/fcsailboat/Carpet-Org-Addition/releases/tag/v1.26.4">v1.26.4</a></td>
     </tr>
     <tr>
       <td>1.20.1</td>
-      <td><a href="https://github.com/fcsailboat/Carpet-Org-Addition/releases/tag/v1.34.0">v1.34.0</a></td>
+      <td><a href="https://github.com/fcsailboat/Carpet-Org-Addition/releases/tag/v1.34.4">v1.34.4</a></td>
     </tr>
     <tr>
       <td>1.20.2</td>
-      <td><a href="https://github.com/fcsailboat/Carpet-Org-Addition/releases/tag/v1.26.2">v1.26.2</a></td>
+      <td><a href="https://github.com/fcsailboat/Carpet-Org-Addition/releases/tag/v1.26.4">v1.26.4</a></td>
     </tr>
     <tr>
       <td>1.20.3</td>
-      <td><a href="https://github.com/fcsailboat/Carpet-Org-Addition/releases/tag/v1.19.2">v1.19.2</a></td>
+      <td><a href="https://github.com/fcsailboat/Carpet-Org-Addition/releases/tag/v1.19.3">v1.19.3</a></td>
     </tr>
     <tr>
       <td>1.20.4</td>
-      <td><a href="https://github.com/fcsailboat/Carpet-Org-Addition/releases/tag/v1.34.1">v1.34.1</a></td>
+      <td><a href="https://github.com/fcsailboat/Carpet-Org-Addition/releases/tag/v1.34.4">v1.34.4</a></td>
     </tr>
     <tr>
       <td>1.20.5</td>
-      <td><a href="https://github.com/fcsailboat/Carpet-Org-Addition/releases/tag/v1.27.1">v1.27.1</a></td>
+      <td><a href="https://github.com/fcsailboat/Carpet-Org-Addition/releases/tag/v1.27.2">v1.27.2</a></td>
     </tr>
     <tr>
       <td>1.20.6</td>
-      <td><a href="https://github.com/fcsailboat/Carpet-Org-Addition/releases/tag/v1.30.0">v1.30.0</a></td>
+      <td><a href="https://github.com/fcsailboat/Carpet-Org-Addition/releases/tag/v1.30.1">v1.30.1</a></td>
     </tr>
     <tr>
       <td>1.21 - 1.21.11</td>
-      <td><a href="https://github.com/fcsailboat/Carpet-Org-Addition/releases/tag/v1.41.7">v1.41.7</a></td>
+      <td><a href="https://github.com/fcsailboat/Carpet-Org-Addition/releases/tag/v1.41.8">v1.41.8</a></td>
     </tr>
     <tr>
       <td>26.x</td>
@@ -66,13 +66,9 @@
 
 ## 文档
 
-### 规则
-
-[所有规则](docs/rules.md)
-
-### 命令
-
-[所有命令](docs/commands.md)
+- [规则](docs/rules.md)
+- [命令](docs/commands.md)
+- [记录器](docs/loggers.md)
 
 ## 下载
 

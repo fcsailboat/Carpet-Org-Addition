@@ -11,22 +11,26 @@
         - `... gui`
         - `... nine <item>`
         - `... one <item>`
-    - `... fill [<filter>] [<dropOther>]`
+  - `... fill [<filter>] [<dropOther>] [<moreContainer>]`
     - `... info`
     - `... rename <item> <name>`
-    - `... sorting <item> <this> <other>`
+  - `... sorting <item1> [or <item2> ...] at <this> <other>`
     - `... stonecutting item <item> <button>`
     - `... stonecutting gui`
     - `... trade <index> [void_trade]`
     - `... fishing`
     - `... stop`
+  - `... librarian <jobSite> ...`
+      - `... specific <enchantment> [<level>|max] [<price>]`
+      - `... any (min|low|medium|high) [exclude <from> <to>]`
+  - `... enchanting <itemStack> <enchantment>`
 
 ## 效果
 
 - `/playerAction <player> ...`
     - `empty [<filter>]`
-        - 让假玩家自动清空容器，需要让假玩家打开容器，清空完毕后自动关闭容器
-        - 如果指定的`filter`参数，则只清空指定的物品
+        - 让假玩家将打开的容器中符合条件的物品丢出，处理一次后自动关闭容器
+        - 如果指定了`filter`参数，则只丢出指定的物品
     - `craft ...`
         - `inventory <item1> <item2> <item3> <item4>`
             - 让假玩家在生存模式物品栏合成指定配方的物品
@@ -41,15 +45,16 @@
         - `one`
             - 让假玩家在生存模式物品栏合成配方为单个材料的物品
         - 如果在工作台合成，则需要打开一个工作台，并且不能使用副手槽和盔甲槽中的物品，在生存模式物品栏合成的，不需要打开工作台，并且副手槽和盔甲槽的物品也会被使用
-    - `fill [<filter>] [<dropOther>]`
+    - `fill [<filter>] [<dropOther>] [<moreContainer>]`
         - 让假玩家向容器中放入指定物品，玩家物品栏内的指定物品会被填入容器
         - 无法再向容器内填充物品时，容器会被自动关闭
         - 如果未指定物品，则表示向容器中填充任意物品
             - 潜影盒物品不会尝试放入潜影盒容器中
         - 如果`dropOther`参数未指定或为`true`，则填充容器时非指定物品会被丢出
-        - 支持以下容器
+      - 如果`moreContainer`参数未指定或为`false`，则只支持潜影盒
+      - 如果`moreContainer`参数为`true`，则支持以下容器
             - 潜影盒
-            - 通用9*3容器，例如箱子，木桶，陷阱箱
+          - 通用9*3容器，例如箱子、末影箱、木桶、陷阱箱
             - 通用9*6容器，例如大箱子
             - 通用3*3容器，例如发射器，投掷器
             - 漏斗
@@ -57,13 +62,16 @@
     - `info`
         - 在聊天栏显示假玩家当前动作的详细信息
     - `rename <item> <name>`
-        - 让假玩家给物品重命名，需要打开一个铁砧，重命名需要消耗经验
+        - 让假玩家给物品重命名，重命名需要消耗经验
+        - 假玩家会自动打开正在注视的铁砧
         - 为了避免经验浪费，物品必须满一组才会开始重命名
-    - `sorting <item> <this> <other>`
-        - 让假玩家从一堆物品实体中分拣出指定的物品并丢在`this`的位置，其他物品物品会丢在`other`位置
-        - 潜影盒物品会先取出潜影盒内的物品，可以利用这个特性来快速拆解潜影盒
+    - `sorting <item1> [or <item2> ...] at <this> <other>`
+        - 让假玩家将自己物品栏中的物品朝指定方向丢出，可用来从一堆物品实体中分离出指定的物品
+        - 匹配谓词的物品朝`this`方向丢出，其他物品朝`other`方向丢出
+        - 可以用`or`连接多个物品谓词，最多支持的数量由配置文件中的`player_action_max_sorting_items`控制，默认为16
+        - 潜影盒物品会先被拆开，其内容物会按上述规则继续分拣
     - `stonecutting ...`
-        - `... <item> <button>`
+        - `... item <item> <button>`
             - 为假玩家指定一个切石机配方
         - `... gui`
             - 使用GUI设置假玩家的切石机配方
@@ -74,15 +82,38 @@
         - 让假玩家开始钓鱼
     - `stop`
         - 让假玩家停止当前的动作
+    - `librarian <jobSite> ...`
+        - `<jobSite>`为讲台方块的坐标，按x y z顺序填写
+        - `specific <enchantment> [<level>|max] [<price>]`
+            - 让假玩家在指定讲台位置刷指定魔咒的附魔书交易
+            - `<level>`为最低接受的魔咒等级，`max`表示要求最高等级，不指定时默认为最高等级
+            - `<price>`为最高接受价格，默认为64
+        - `any (min|low|medium|high) [exclude <from> <to>]`
+            - 让假玩家在指定讲台位置刷任意类型的附魔书交易，魔咒等级要求总是为最高等级
+            - `min`、`low`、`medium`、`high`用于控制附魔书的交易价格上限
+                - `min`：最高接受价格为最低价，即只接受最低价交易
+                - `low`：最高接受价格位于最低价与最高价之间的前三分之一处
+                - `medium`：最高接受价格位于最低价与最高价之间的前三分之二处
+                - `high`：最高接受价格为最高价，相当于不限制价格档位
+                - 选项控制价格上限但不控制价格下限，因此高档价格上限也有可能刷出低价的附魔书
+            - `exclude <from> <to>`：只刷取在指定范围内没有其他村民出售的魔咒
+    - `enchanting <itemStack> <enchantment>`
+        - 让假玩家使用背包中带有指定魔咒的附魔书，在铁砧上为指定物品附魔指定魔咒
+        - 假玩家会自动打开正在注视的铁砧
+        - 经验不足时会暂停并等待经验
 
 ## 示例
 
 - 让Steve合成铁块
     - `/playerAction Steve craft nine minecraft:iron_ingot`
     - `/playerAction Steve craft crafting_table minecraft:iron_ingot minecraft:iron_ingot minecraft:iron_ingot minecraft:iron_ingot minecraft:iron_ingot minecraft:iron_ingot minecraft:iron_ingot minecraft:iron_ingot minecraft:iron_ingot`
-- 让Bot使用切石机制作石砖（如果修改了切石机的配方，按钮的索引也要相应调整）
-    - `/playerActions Bot stonecutting minecraft:stone 5`
+- 让Bot使用切石机制作石砖
+    - `/playerAction Bot stonecutting item minecraft:stone 5`
 - 显示Alex正在做什么
     - `/playerAction Alex info`
 - 让Steve开始钓鱼
     - `/playerAction Steve fishing`
+- 让Steve在坐标 (0, 64, 0)处的讲台刷取最高等级、最高接受价格为32的经验修补附魔书交易
+    - `/playerAction Steve librarian 0 64 0 specific minecraft:mending max 32`
+- 让Steve在坐标 (0, 64, 0)处的讲台刷取任意类型的附魔书交易，最高接受价格为中等
+    - `/playerAction Steve librarian 0 64 0 any medium`
