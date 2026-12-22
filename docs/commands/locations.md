@@ -1,4 +1,4 @@
-路径点管理器，是MCDR中!!loc命令的替代命令，它通过强制使用UTF-8编码来避免乱码问题
+路径点管理器
 
 ## 语法
 
@@ -8,7 +8,8 @@
 - `locations list [<filter>]`：列出所有路径点
     - 如果指定`filter`参数：则只列出名称中包含该字符串的路径点
 - `locations set <name> [<pos>]`：为指定路径点修改坐标
-- `locations supplement <name> another_pos [<anotherPos>]`：为指定主世界或下界路径点添加或移除另一个坐标
+- `locations supplement <name> another_pos [<anotherPos>]`：为指定主世界或下界路径点设置另一个坐标
+    - 如果未指定坐标，则取命令执行时玩家的坐标
 - `locations supplement <name> comment [<comment>]`：为指定路径点添加或移除说明文本
 - `locations here`：发送自己的位置
 
