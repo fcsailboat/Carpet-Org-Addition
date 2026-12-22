@@ -63,7 +63,7 @@ public class Parcel implements Comparable<Parcel> {
     /**
      * 快递是否已被撤回
      */
-    private boolean recall = false;
+    private boolean recalled = false;
     /**
      * 快递单号
      */
@@ -171,7 +171,7 @@ public class Parcel implements Comparable<Parcel> {
             return;
         }
         LocalizationKey key = MailCommand.COLLECT;
-        if (this.recall) {
+        if (this.recalled) {
             // 快递已被撤回
             MessageUtils.sendMessage(player, key.then("recalled").translate());
             return;
@@ -229,7 +229,7 @@ public class Parcel implements Comparable<Parcel> {
         Component name = this.getDisplayName();
         // 将快递内容放入物品栏
         final LocalizationKey key = MailCommand.RECALL;
-        this.recall = true;
+        this.recalled = true;
         switch (insertStack(player, true)) {
             case COMPLETE -> {
                 MessageUtils.sendMessage(player, key.then("success").translate(count, name));
@@ -406,7 +406,7 @@ public class Parcel implements Comparable<Parcel> {
         if (this.uuid != null) {
             writer.putUuid("uuid", this.uuid);
         }
-        writer.putBoolean("recall", this.recall);
+        writer.putBoolean("recall", this.recalled);
         writer.putInventory("items", this.getParcels());
         writer.putLocalDateTime("time", this.time);
         return writer.toNbt();
@@ -426,7 +426,7 @@ public class Parcel implements Comparable<Parcel> {
         ImmutableInventory inventory = reader.getInventory("items");
         LocalDateTime time = reader.getLocalDateTime("time");
         Parcel parcel = new Parcel(server, sender, recipient, uuid, inventory, id, time);
-        parcel.recall = recall;
+        parcel.recalled = recall;
         return parcel;
     }
 
@@ -473,8 +473,8 @@ public class Parcel implements Comparable<Parcel> {
     /**
      * @return 快递是否已被撤回
      */
-    public boolean isRecall() {
-        return recall;
+    public boolean isRecalled() {
+        return recalled;
     }
 
     public int getCount() {
@@ -543,7 +543,7 @@ public class Parcel implements Comparable<Parcel> {
         }
         boolean ops = player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
         if (this.isRecipient(player)) {
-            if (this.recall) {
+            if (this.recalled) {
                 return ops ? Operation.INTERCEPT : Operation.VIEW;
             }
             return Operation.COLLECT;

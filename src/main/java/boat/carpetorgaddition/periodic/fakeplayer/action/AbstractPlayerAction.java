@@ -26,7 +26,7 @@ public abstract class AbstractPlayerAction {
     protected final MinecraftServer server;
     @Nullable
     private EntityPlayerMPFake fakePlayer;
-    private boolean isPlayerChanged = false;
+    private boolean playerChanged = false;
 
     public AbstractPlayerAction(MinecraftServer server) {
         this.server = server;
@@ -34,9 +34,9 @@ public abstract class AbstractPlayerAction {
 
     public final void execute() {
         Objects.requireNonNull(this.fakePlayer);
-        if (this.isPlayerChanged) {
+        if (this.playerChanged) {
             this.onAssignPlayer(this.fakePlayer);
-            this.isPlayerChanged = false;
+            this.playerChanged = false;
         }
         if (this.isValid()) {
             this.tick();
@@ -83,7 +83,7 @@ public abstract class AbstractPlayerAction {
     }
 
     public boolean isValid() {
-        if (CarpetOrgAdditionConstants.isEnableHiddenFunction()) {
+        if (CarpetOrgAdditionConstants.isHiddenFunctionEnabled()) {
             return true;
         }
         return !this.isHidden();

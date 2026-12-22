@@ -20,14 +20,14 @@ public class ItemStackCollector {
         if (itemStack.isEmpty()) {
             return;
         }
-        this.collector.addTo(new ItemIdentity(itemStack), itemStack.getCount());
+        this.collector.addTo(ItemIdentity.of(itemStack), itemStack.getCount());
     }
 
     public void collect(ItemStackTemplate template) {
         if (template.count() == 0) {
             return;
         }
-        this.collector.addTo(new ItemIdentity(template), template.count());
+        this.collector.addTo(ItemIdentity.of(template), template.count());
     }
 
     public ItemStack poll() {

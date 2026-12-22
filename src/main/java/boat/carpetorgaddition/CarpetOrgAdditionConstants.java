@@ -52,8 +52,8 @@ public class CarpetOrgAdditionConstants {
      * <b>请勿</b>传播解锁这些功能的方式。
      * </p>
      */
-    public static boolean isEnableHiddenFunction() {
-        return HiddenFunctionHolder.ENABLE_HIDDEN_FUNCTION;
+    public static boolean isHiddenFunctionEnabled() {
+        return HiddenFunctionHolder.HIDDEN_FUNCTION_ENABLED;
     }
 
     public static String getCarpetLanguage() {
@@ -102,6 +102,6 @@ public class CarpetOrgAdditionConstants {
      * @apiNote 用于推迟字段初始化，避免比{@link GlobalConfigs}先初始化
      */
     private static class HiddenFunctionHolder {
-        private static final boolean ENABLE_HIDDEN_FUNCTION = GlobalConfigs.isEnableHiddenFunction();
+        private static final boolean HIDDEN_FUNCTION_ENABLED = GlobalConfigs.isHiddenFunctionEnabled();
     }
 }

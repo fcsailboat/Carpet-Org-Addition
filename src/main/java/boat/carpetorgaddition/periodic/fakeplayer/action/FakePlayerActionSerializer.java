@@ -76,7 +76,7 @@ public class FakePlayerActionSerializer {
 
     public JsonObject toJson() {
         JsonObject json = new JsonObject();
-        if (this.action.isHidden() && !CarpetOrgAdditionConstants.isEnableHiddenFunction()) {
+        if (this.action.isHidden() && !CarpetOrgAdditionConstants.isHiddenFunctionEnabled()) {
             StopAction stopAction = new StopAction(this.server);
             json.add(stopAction.getActionSerializeType().getSerializedName(), stopAction.toJson());
         } else {

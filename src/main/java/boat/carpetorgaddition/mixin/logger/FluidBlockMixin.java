@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public class FluidBlockMixin {
     @WrapOperation(method = "shouldSpreadLiquid", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z", ordinal = 0))
     private boolean receiveNeighborFluids(Level world, BlockPos pos, BlockState blockState, Operation<Boolean> original) {
-        if (Loggers.OBSIDIAN.isEnable() && blockState.is(Blocks.OBSIDIAN)) {
+        if (Loggers.OBSIDIAN.isEnabled() && blockState.is(Blocks.OBSIDIAN)) {
             MinecraftServer server = world.getServer();
             if (server != null) {
                 for (ServerPlayer player : server.getPlayerList().getPlayers()) {

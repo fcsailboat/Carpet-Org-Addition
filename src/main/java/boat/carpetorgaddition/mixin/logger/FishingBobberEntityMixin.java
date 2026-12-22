@@ -32,7 +32,7 @@ public abstract class FishingBobberEntityMixin {
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void tick(CallbackInfo ci) {
-        if (Loggers.FISHING.isEnable()) {
+        if (Loggers.FISHING.isEnabled()) {
             if (this.getPlayerOwner() instanceof ServerPlayer player && Loggers.FISHING.isSubscribed(player)) {
                 LocalizationKey key = Loggers.FISHING.getLocalizationKey();
                 if (this.timeUntilLured > 0) {

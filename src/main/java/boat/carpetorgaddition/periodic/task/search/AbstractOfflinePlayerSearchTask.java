@@ -23,8 +23,10 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.storage.FileNameDateFormatter;
 import net.minecraft.world.level.storage.LevelResource;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -40,20 +42,21 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 public abstract class AbstractOfflinePlayerSearchTask extends ServerSearchTask {
     /**
      * 因文件损坏等原因暂时无法读取数据的玩家的UUID
      */
-    private static final Set<UUID> CORRUPTED_PLAYER_DATAS = ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> CORRUPTED_PLAYER_IDS = ConcurrentHashMap.newKeySet();
     /**
      * 已经备份过的文件，不再重新备份
      */
-    private static final Set<UUID> BACKED_UP_FILES = ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> BACKED_UP_PLAYER_IDS = ConcurrentHashMap.newKeySet();
     /**
      * 备份失败的文件，跳过查询
      */
-    public static final Set<UUID> INVALID_PLAYER_DATAS = ConcurrentHashMap.newKeySet();
+    public static final Set<UUID> INVALID_PLAYER_IDS = ConcurrentHashMap.newKeySet();
     public static final ScopedValue<UUID> CURRENT_UUID = ScopedValue.newInstance();
     public static final ScopedValue<Boolean> UPGRADING = ScopedValue.newInstance();
     public static final String UNKNOWN = "[Unknown]";
@@ -85,13 +88,16 @@ public abstract class AbstractOfflinePlayerSearchTask extends ServerSearchTask {
     protected int total = 0;
     protected final MinecraftServer server;
     private final File[] files;
-    protected State taksState = State.START;
+    protected State taskState = State.START;
     /**
      * 备份文件夹的目录
      */
     private volatile WorldFormat backupFileDirectory;
     private final Object backupInitLock = new Object();
     protected final PagedCollection pagedCollection;
+    @NonNull
+    @Unmodifiable
+    private volatile Set<UUID> playerListSnapshot = Set.of();
     /**
      * 开始查找的时间
      */
@@ -135,16 +141,17 @@ public abstract class AbstractOfflinePlayerSearchTask extends ServerSearchTask {
             this.noticeCancelled();
         }
         this.checkCancelled();
-        switch (this.taksState) {
+        this.playerListSnapshot = this.server.getPlayerList().getPlayers().stream().map(Entity::getUUID).collect(Collectors.toUnmodifiableSet());
+        switch (this.taskState) {
             case START -> {
                 this.start();
-                this.taksState = State.RUNTIME;
+                this.taskState = State.RUNTIME;
                 this.startTime = System.currentTimeMillis();
             }
             case RUNTIME -> {
                 LocalizationKey key = this.getLocalizationKey().then("progress");
                 if (this.taskCount.get() == 0) {
-                    this.taksState = State.FEEDBACK;
+                    this.taskState = State.FEEDBACK;
                     if (this.progressBar != null) {
                         this.progressBar.setCompleted();
                     }
@@ -161,7 +168,7 @@ public abstract class AbstractOfflinePlayerSearchTask extends ServerSearchTask {
             case FEEDBACK -> {
                 boolean complete = this.sendFeedback();
                 if (complete) {
-                    this.taksState = State.STOP;
+                    this.taskState = State.STOP;
                 }
             }
             case STOP -> {
@@ -203,7 +210,7 @@ public abstract class AbstractOfflinePlayerSearchTask extends ServerSearchTask {
                 if (this.isCancelled()) {
                     return;
                 }
-                if (INVALID_PLAYER_DATAS.contains(uuid)) {
+                if (INVALID_PLAYER_IDS.contains(uuid)) {
                     return;
                 }
                 if (!this.isCancelled()) {
@@ -241,7 +248,7 @@ public abstract class AbstractOfflinePlayerSearchTask extends ServerSearchTask {
         }
         NameAndId entry = optional.get();
         // 不从在线玩家物品栏查找物品
-        if (this.server.getPlayerList().getPlayerByName(entry.name()) != null) {
+        if (this.playerListSnapshot.contains(entry.id())) {
             return;
         }
         ScopedValue.where(CURRENT_UUID, uuid).run(() -> this.search(nbt, entry, unknownPlayer));
@@ -298,7 +305,7 @@ public abstract class AbstractOfflinePlayerSearchTask extends ServerSearchTask {
         } catch (RuntimeException e) {
             // 备份失败的文件
             CarpetOrgAddition.LOGGER.warn("Player data has expired: {}", uuid, e);
-            INVALID_PLAYER_DATAS.add(uuid);
+            INVALID_PLAYER_IDS.add(uuid);
             return false;
         }
         FabricPlayerAccessor accessor = ScopedValue.where(UPGRADING, true).call(() -> this.accessManager.getOrCreateBlocking(entry, this::isCancelled));
@@ -316,7 +323,7 @@ public abstract class AbstractOfflinePlayerSearchTask extends ServerSearchTask {
             File parent = backup.getParentFile();
             if (parent.isDirectory() || parent.mkdirs()) {
                 IOUtils.copyFile(file, backup);
-                BACKED_UP_FILES.add(uuid);
+                BACKED_UP_PLAYER_IDS.add(uuid);
                 removeCorruptedPlayerUUID(uuid);
             } else {
                 throw new FileOperationException();
@@ -335,7 +342,7 @@ public abstract class AbstractOfflinePlayerSearchTask extends ServerSearchTask {
      */
     private boolean shouldBackup(File file, UUID uuid) {
         // 已经有备份了，无需备份
-        if (BACKED_UP_FILES.contains(uuid)) {
+        if (BACKED_UP_PLAYER_IDS.contains(uuid)) {
             return false;
         }
         // 正常情况下，list元素数量不多于1个
@@ -354,7 +361,7 @@ public abstract class AbstractOfflinePlayerSearchTask extends ServerSearchTask {
         File directory = this.worldFormat.directory(list.getLast());
         // 已经有备份了，无需备份
         if (IOUtils.containsIdenticalFile(directory, file)) {
-            BACKED_UP_FILES.add(uuid);
+            BACKED_UP_PLAYER_IDS.add(uuid);
             return false;
         }
         return true;
@@ -392,7 +399,7 @@ public abstract class AbstractOfflinePlayerSearchTask extends ServerSearchTask {
      * @return 玩家数据是否已经损坏
      */
     private boolean isCorruptedPlayerData(UUID uuid) {
-        return CORRUPTED_PLAYER_DATAS.contains(uuid);
+        return CORRUPTED_PLAYER_IDS.contains(uuid);
     }
 
     /**
@@ -400,13 +407,13 @@ public abstract class AbstractOfflinePlayerSearchTask extends ServerSearchTask {
      */
     public static void addCorruptedPlayerUUID(UUID uuid) {
         // 无法读取的玩家数据，下次不再读取
-        if (CORRUPTED_PLAYER_DATAS.add(uuid)) {
+        if (CORRUPTED_PLAYER_IDS.add(uuid)) {
             CarpetOrgAddition.LOGGER.warn("Unable to read player data from file for UUID {}", uuid.toString());
         }
     }
 
     public static void removeCorruptedPlayerUUID(UUID uuid) {
-        CORRUPTED_PLAYER_DATAS.remove(uuid);
+        CORRUPTED_PLAYER_IDS.remove(uuid);
     }
 
     /**
@@ -455,9 +462,9 @@ public abstract class AbstractOfflinePlayerSearchTask extends ServerSearchTask {
     }
 
     public static void clear() {
-        CORRUPTED_PLAYER_DATAS.clear();
-        BACKED_UP_FILES.clear();
-        INVALID_PLAYER_DATAS.clear();
+        CORRUPTED_PLAYER_IDS.clear();
+        BACKED_UP_PLAYER_IDS.clear();
+        INVALID_PLAYER_IDS.clear();
     }
 
     /**
@@ -479,7 +486,7 @@ public abstract class AbstractOfflinePlayerSearchTask extends ServerSearchTask {
 
     @Override
     protected boolean stopped() {
-        return this.taksState == State.STOP;
+        return this.taskState == State.STOP;
     }
 
     @Override

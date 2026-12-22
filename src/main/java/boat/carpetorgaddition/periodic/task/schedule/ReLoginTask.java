@@ -32,7 +32,7 @@ public class ReLoginTask extends PlayerScheduleTask {
     private final MinecraftServer server;
     private final CommandSourceStack source;
     // 当前任务是否已经结束
-    private boolean stop = false;
+    private boolean stopped = false;
     // 假玩家重新上线的倒计时
     private int canSpawn = 2;
     private final FakePlayerSpawner spawner;
@@ -100,7 +100,7 @@ public class ReLoginTask extends PlayerScheduleTask {
 
     @Override
     public boolean stopped() {
-        return this.stop;
+        return this.stopped;
     }
 
     @Override
@@ -115,7 +115,7 @@ public class ReLoginTask extends PlayerScheduleTask {
 
     @Override
     public void onCancel(CommandSourceStack source) {
-        this.markRemove();
+        this.markForRemoval();
         MessageUtils.sendMessage(source, KEY.then("stop").translate(this.getPlayerName()));
         ServerUtils.schedule(this.server, this::loginPlayer);
     }
@@ -131,7 +131,7 @@ public class ReLoginTask extends PlayerScheduleTask {
     }
 
     private void stop() {
-        this.stop = true;
+        this.stopped = true;
     }
 
     /**

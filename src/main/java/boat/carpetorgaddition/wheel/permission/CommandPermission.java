@@ -5,6 +5,7 @@ import net.minecraft.commands.CommandSourceStack;
 import java.util.function.Predicate;
 
 public class CommandPermission implements Predicate<CommandSourceStack> {
+    public static final CommandPermission REJECT = new CommandPermission(PermissionLevel.REJECT);
     private PermissionLevel level;
 
     /*package-private*/ CommandPermission(PermissionLevel level) {

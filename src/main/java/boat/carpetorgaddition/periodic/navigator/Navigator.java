@@ -88,9 +88,9 @@ public abstract class Navigator {
      */
     private static int forwardAngle(Player player, Vec3 target) {
         double x = target.x() - player.getX();
-        double y = target.z() - player.getZ();
+        double z = target.z() - player.getZ();
         // 将直角坐标转换为极坐标，然后获取角度
-        double result = player.getYRot() + Math.toDegrees(Math.atan2(x, y));
+        double result = player.getYRot() + Math.toDegrees(Math.atan2(x, z));
         result = result < 0 ? result + 360 : result;
         result = result > 180 ? result - 360 : result;
         return forwardAngle(result);
