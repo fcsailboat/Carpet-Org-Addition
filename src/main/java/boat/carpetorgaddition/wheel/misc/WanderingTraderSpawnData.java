@@ -18,7 +18,7 @@ public class WanderingTraderSpawnData {
     public static void updateHud(MinecraftServer server) {
         LoggerAccessor accessor = Loggers.WANDERING_TRADER;
         if (server.overworld().getGameRules().get(GameRules.SPAWN_WANDERING_TRADERS)) {
-            if (accessor.isEnable() && spawnCountdown != null) {
+            if (accessor.isEnabled() && spawnCountdown != null) {
                 // 计算流浪商人生成概率的百分比
                 double chance = spawnCountdown.spawnChance / 10.0;
                 Component time;

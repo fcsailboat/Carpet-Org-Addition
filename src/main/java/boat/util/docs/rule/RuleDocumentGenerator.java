@@ -74,7 +74,7 @@ public class RuleDocumentGenerator {
     private void body(BufferedWriter writer) throws IOException {
         List<RuleInformation> list = this.rules.stream()
                 .filter(context -> !context.isHidden())
-                .filter(context -> !context.isRemove())
+                .filter(context -> !context.isRemoved())
                 .map(this::parse)
                 .toList();
         for (RuleInformation ruleInfo : list) {

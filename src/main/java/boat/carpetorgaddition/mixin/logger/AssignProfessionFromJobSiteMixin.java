@@ -40,7 +40,7 @@ public class AssignProfessionFromJobSiteMixin {
 
     @Unique
     private static void notifyTheClientCacheInvalidation(Villager instance, VillagerData data) {
-        if (Loggers.LIBRARIAN.isEnable() && data.profession().is(VillagerProfession.LIBRARIAN)) {
+        if (Loggers.LIBRARIAN.isEnabled() && data.profession().is(VillagerProfession.LIBRARIAN)) {
             ServerUtils.getServer(instance).ifPresent(server -> ServerUtils.forEachPlayer(server, player -> {
                 if (Loggers.LIBRARIAN.isSubscribed(player)) {
                     instance.getBrain()

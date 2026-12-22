@@ -59,7 +59,7 @@ public class DelayedLogoutTask extends PlayerScheduleTask {
 
     @Override
     public void onCancel(CommandSourceStack source) {
-        this.markRemove();
+        this.markForRemoval();
         MessageUtils.sendMessage(source, KEY.then("cancel").translate(this.fakePlayer.getDisplayName(), this.getDisplayTime()));
     }
 

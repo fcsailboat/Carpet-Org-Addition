@@ -44,6 +44,7 @@ import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -54,7 +55,7 @@ public class ItemSearchTask extends ServerSearchTask {
     private Iterator<Entity> entitySearchIterator;
     private TraverseCursor<BlockEntity> cursor;
     private FindState findState;
-    private int count;
+    private long totalCount;
     private boolean shulkerBox;
     private final ItemStackPredicate predicate;
     private final ArrayList<Result> results = new ArrayList<>();
@@ -220,12 +221,12 @@ public class ItemSearchTask extends ServerSearchTask {
     private void count(Container inventory, BlockPos blockPos, Component containerName) {
         // 是否有物品是在潜影盒中找到的
         ItemStackStatistics statistics = new ItemStackStatistics(this.predicate);
-        statistics.statistics(inventory);
-        if (statistics.getSum() == 0) {
+        statistics.collect(inventory);
+        if (statistics.getTotalCount() == 0) {
             return;
         }
-        this.count += statistics.getSum();
-        if (statistics.hasNestingItem()) {
+        this.totalCount += statistics.getTotalCount();
+        if (statistics.hasNestedItems()) {
             this.shulkerBox = true;
         }
         this.results.add(new Result(blockPos, containerName, statistics));
@@ -248,7 +249,7 @@ public class ItemSearchTask extends ServerSearchTask {
             this.findState = FindState.END;
             return;
         }
-        this.results.sort((o1, o2) -> o2.statistics().getSum() - o1.statistics().getSum());
+        this.results.sort(Comparator.<Result>comparingLong(result -> result.statistics().getTotalCount()).reversed());
         this.findState = FindState.FEEDBACK;
     }
 
@@ -259,9 +260,9 @@ public class ItemSearchTask extends ServerSearchTask {
         Optional<Item> optional = predicate.getConvert();
         if (optional.isPresent()) {
             // 为数量添加鼠标悬停效果
-            itemCount = FinderCommand.showCount(optional.get().getDefaultInstance(), this.count, this.shulkerBox);
+            itemCount = FinderCommand.showCount(optional.get().getDefaultInstance(), this.totalCount, this.shulkerBox);
         } else {
-            TextBuilder builder = TextBuilder.of(this.count);
+            TextBuilder builder = TextBuilder.of(this.totalCount);
             if (this.shulkerBox) {
                 builder.setItalic();
             }
@@ -308,7 +309,7 @@ public class ItemSearchTask extends ServerSearchTask {
         @Override
         public Component get() {
             Component pos = CommonTexts.blockPos(blockPos, ChatFormatting.GREEN);
-            return KEY.then("each").translate(pos, containerName, statistics.getCountText());
+            return KEY.then("each").translate(pos, containerName, statistics.formatCount());
         }
     }
 

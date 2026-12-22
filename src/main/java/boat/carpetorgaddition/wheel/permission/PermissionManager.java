@@ -30,7 +30,7 @@ public class PermissionManager {
     }
 
     public static CommandPermission registerHiddenCommand(String node, PermissionLevel level) {
-        if (CarpetOrgAdditionConstants.isEnableHiddenFunction()) {
+        if (CarpetOrgAdditionConstants.isHiddenFunctionEnabled()) {
             return register(node, level);
         }
         return new CommandPermission(level);

@@ -51,7 +51,7 @@ public class BuiltRule<T> implements CarpetRule<T> {
     /**
      * 规则是否被启用了
      */
-    private boolean enable = false;
+    private boolean enabled = false;
 
     BuiltRule(
             Class<T> type,
@@ -212,7 +212,7 @@ public class BuiltRule<T> implements CarpetRule<T> {
         boolean canChanged = this.silenceValidators.stream().allMatch(observer -> observer.validate(source, value));
         if (canChanged) {
             this.value = value;
-            this.enable = value instanceof Boolean ? (Boolean) value : !this.value.equals(this.defaultValue);
+            this.enabled = value instanceof Boolean ? (Boolean) value : !this.value.equals(this.defaultValue);
             if (source != null) {
                 this.settingsManager().notifyRuleChanged(source, this, userInput);
             }
@@ -249,8 +249,8 @@ public class BuiltRule<T> implements CarpetRule<T> {
         return this.name + ": " + RuleHelper.toRuleString(value());
     }
 
-    public boolean isEnable() {
-        return this.enable;
+    public boolean isEnabled() {
+        return this.enabled;
     }
 
     @FunctionalInterface

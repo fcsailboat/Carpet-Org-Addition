@@ -101,11 +101,11 @@ public class CommonTexts {
      *
      * @return {@code 物品组数}组{@code 物品个数}个
      */
-    public static Component itemCount(int count, int maxCount) {
+    public static Component itemCount(long count, int maxCount) {
         // 计算物品有多少组
-        int group = count / maxCount;
+        long group = count / maxCount;
         // 计算物品余几个
-        int remainder = count % maxCount;
+        int remainder = (int) (count % maxCount);
         TextBuilder builder = TextBuilder.of(count);
         // 为文本添加悬停提示
         if (group == 0) {

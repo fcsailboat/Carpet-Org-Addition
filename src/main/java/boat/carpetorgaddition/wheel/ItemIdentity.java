@@ -17,26 +17,39 @@ import java.util.Objects;
 public final class ItemIdentity implements TypedInstance<Item>, DataComponentGetter {
     private final Holder.Reference<Item> item;
     private final DataComponentPatch componentPatch;
-    private final PatchedDataComponentMap componentMap;
+    private final DataComponentMap componentMap;
+    private final int hash;
     @Nullable
     private ItemStack itemStack;
     public static final ItemIdentity EMPTY = new ItemIdentity(ItemStack.EMPTY);
 
     @SuppressWarnings("deprecation")
-    public ItemIdentity(Item item, DataComponentPatch componentPatch) {
+    private ItemIdentity(Item item, DataComponentPatch componentPatch) {
         this.item = item.builtInRegistryHolder();
         this.componentPatch = componentPatch;
         this.componentMap = PatchedDataComponentMap.fromPatch(item.components(), componentPatch);
+        this.hash = Objects.hash(this.item, this.componentMap);
     }
 
-    public ItemIdentity(ItemStack itemStack) {
+    private ItemIdentity(ItemStack itemStack) {
         this(itemStack.getItem(), itemStack.getComponentsPatch());
         this.itemStack = itemStack;
     }
 
-    @SuppressWarnings("unused")
-    public ItemIdentity(ItemStackTemplate template) {
+    private ItemIdentity(ItemStackTemplate template) {
         this(template.item().value(), template.components());
+    }
+
+    public static ItemIdentity of(ItemStack itemStack) {
+        if (itemStack.isEmpty()) {
+            return EMPTY;
+        }
+        return new ItemIdentity(itemStack);
+    }
+
+    public static ItemIdentity of(ItemStackTemplate template) {
+        // 物品模板不支持为空
+        return new ItemIdentity(template);
     }
 
     public ItemStack asItemStack() {
@@ -47,14 +60,20 @@ public final class ItemIdentity implements TypedInstance<Item>, DataComponentGet
     }
 
     public ItemStack createItemStack(int count) {
+        if (this == EMPTY) {
+            return ItemStack.EMPTY;
+        }
         return new ItemStack(this.item, count, this.componentPatch);
     }
 
     public Item getItem() {
-        return item.value();
+        return this.item.value();
     }
 
     public boolean matches(ItemStack itemStack) {
+        if (this == EMPTY) {
+            return itemStack.isEmpty();
+        }
         return this.is(itemStack.getItem()) && Objects.equals(this.componentMap, itemStack.getComponents());
     }
 
@@ -64,6 +83,10 @@ public final class ItemIdentity implements TypedInstance<Item>, DataComponentGet
 
     public int getMaxStackSize() {
         return this.getOrDefault(DataComponents.MAX_STACK_SIZE, 1);
+    }
+
+    public boolean isEmpty() {
+        return this == EMPTY;
     }
 
     @Override
@@ -76,12 +99,17 @@ public final class ItemIdentity implements TypedInstance<Item>, DataComponentGet
             return false;
         }
         ItemIdentity that = (ItemIdentity) obj;
-        return Objects.equals(this.item, that.item) && Objects.equals(this.componentPatch, that.componentPatch);
+        // 快速失败
+        if (this.isEmpty() || that.isEmpty() || this.hash != that.hash) {
+            // 已经检查两个对象地址值不相等，如果其中一个为空，因为EMPTY只有一个实例，所以两个对象不相等
+            return false;
+        }
+        return Objects.equals(this.item, that.item) && Objects.equals(this.componentMap, that.componentMap);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(item, componentPatch);
+        return this.hash;
     }
 
     @Override

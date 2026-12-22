@@ -52,8 +52,8 @@ public class GlobalConfigs {
     /**
      * @return 是否启用了隐藏功能
      */
-    public static boolean isEnableHiddenFunction() {
-        return HIDDEN_FUNCTION_CONFIG.isEnable();
+    public static boolean isHiddenFunctionEnabled() {
+        return HIDDEN_FUNCTION_CONFIG.isEnabled();
     }
 
     public static String[] getCommand(String command) {

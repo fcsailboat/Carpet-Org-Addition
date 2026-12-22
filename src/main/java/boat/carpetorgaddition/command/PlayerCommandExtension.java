@@ -34,10 +34,10 @@ public class PlayerCommandExtension {
     public static RequiredArgumentBuilder<CommandSourceStack, ?> register(RequiredArgumentBuilder<CommandSourceStack, ?> builder) {
         return builder
                 .then(Commands.literal("inventory")
-                        .requires(OpenPlayerInventoryCommandOption::isEnable)
+                        .requires(OpenPlayerInventoryCommandOption::isEnabled)
                         .executes(context -> openInventory(context, PlayerInventoryType.INVENTORY)))
                 .then(Commands.literal("enderChest")
-                        .requires(OpenPlayerInventoryCommandOption::isEnable)
+                        .requires(OpenPlayerInventoryCommandOption::isEnabled)
                         .executes(context -> openInventory(context, PlayerInventoryType.ENDER_CHEST)))
                 .then(Commands.literal("teleport")
                         .requires(source -> CarpetOrgAdditionSettings.PLAYER_COMMAND_TELEPORT_FAKE_PLAYER.value().hasPermission(source))

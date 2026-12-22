@@ -1,5 +1,6 @@
 package boat.carpetorgaddition.network.handler;
 
+import boat.carpetorgaddition.CarpetOrgAdditionSettings;
 import boat.carpetorgaddition.command.FinderCommand;
 import boat.carpetorgaddition.network.c2s.ObjectSearchTaskC2SPacket;
 import boat.carpetorgaddition.network.codec.ObjectSearchTaskCodecs;
@@ -41,53 +42,65 @@ public class ObjectSearchTaskPacketHandler implements ServerPlayNetworking.PlayP
             CommandUtils.handlingException(e, source);
             return;
         }
-        ServerTask serverTask = switch (packet.key()) {
-            case ITEM -> {
-                ObjectSearchTaskCodecs.ItemSearchContext decode = ObjectSearchTaskCodecs.ITEM_SEARCH_CODEC.decode(packet.json());
-                ItemStackPredicate predicate = ItemStackPredicate.of(decode.list(), packet.name());
-                BlockEntityTraverser traverser = new BlockEntityTraverser(world, blockPos, decode.range());
-                yield new ItemSearchTask(world, predicate, traverser, source, player);
+        try {
+            ServerTask serverTask = switch (packet.key()) {
+                case ITEM -> {
+                    ObjectSearchTaskCodecs.ItemSearchContext decode = ObjectSearchTaskCodecs.ITEM_SEARCH_CODEC.decode(packet.json());
+                    ItemStackPredicate predicate = ItemStackPredicate.of(decode.list(), packet.name());
+                    BlockEntityTraverser traverser = new BlockEntityTraverser(world, blockPos, decode.range());
+                    FinderCommand.checkBoxSize(traverser);
+                    yield new ItemSearchTask(world, predicate, traverser, source, player);
+                }
+                case OFFLINE_PLAYER_ITEM -> {
+                    ObjectSearchTaskCodecs.OfflinePlayerItemSearchContext decode = ObjectSearchTaskCodecs.OFFLINE_PLAYER_SEARCH_CODEC.decode(packet.json());
+                    ItemStackPredicate predicate = ItemStackPredicate.of(decode.list(), packet.name());
+                    yield new OfflinePlayerInventorySearchTask(source, predicate, player);
+                }
+                case BLOCK -> {
+                    ObjectSearchTaskCodecs.BlockSearchContext decode = ObjectSearchTaskCodecs.BLOCK_SEARCH_CODEC.decode(packet.json());
+                    BlockStatePredicate predicate = BlockStatePredicate.ofBlocks(decode.list(), packet.name());
+                    QuickBlockPosTraverser traverser = new QuickBlockPosTraverser(world, blockPos, decode.range(), predicate.getPaletteMatcher());
+                    FinderCommand.checkBoxSize(traverser);
+                    yield new BlockSearchTask(world, blockPos, traverser, source, predicate, player);
+                }
+                case TRADE_ITEM -> {
+                    ObjectSearchTaskCodecs.TradeItemSearchContext decode = ObjectSearchTaskCodecs.TRADE_ITEM_SEARCH_CODEC.decode(packet.json());
+                    BlockPosTraverser traverser = new BlockPosTraverser(world, blockPos, decode.range());
+                    FinderCommand.checkBoxSize(traverser);
+                    ItemStackPredicate predicate = ItemStackPredicate.of(decode.list(), packet.name());
+                    yield new TradeItemSearchTask(world, traverser.toBox(), blockPos, predicate, source, player);
+                }
+                case TRADE_ENCHANTED_BOOK -> {
+                    ObjectSearchTaskCodecs.TradeEnchantedBookSearchContext decode = ObjectSearchTaskCodecs.TRADE_ENCHANTED_BOOK_SEARCH_CODEC.decode(packet.json());
+                    BlockPosTraverser traverser = new BlockPosTraverser(world, blockPos, decode.range());
+                    FinderCommand.checkBoxSize(traverser);
+                    EnchantedBookPredicate predicate = EnchantedBookPredicate.of(server, decode.list(), packet.name());
+                    yield new TradeEnchantedBookSearchTask(world, traverser.toBox(), blockPos, source, predicate, player);
+                }
+                default -> null;
+            };
+            if (serverTask == null) {
+                return;
             }
-            case OFFLINE_PLAYER_ITEM -> {
-                ObjectSearchTaskCodecs.OfflinePlayerItemSearchContext decode = ObjectSearchTaskCodecs.OFFLINE_PLAYER_SEARCH_CODEC.decode(packet.json());
-                ItemStackPredicate predicate = ItemStackPredicate.of(decode.list(), packet.name());
-                yield new OfflinePlayerInventorySearchTask(source, predicate, player);
-            }
-            case BLOCK -> {
-                ObjectSearchTaskCodecs.BlockSearchContext decode = ObjectSearchTaskCodecs.BLOCK_SEARCH_CODEC.decode(packet.json());
-                BlockStatePredicate predicate = BlockStatePredicate.ofBlocks(decode.list(), packet.name());
-                QuickBlockPosTraverser traverser = new QuickBlockPosTraverser(world, blockPos, decode.range(), predicate.getPaletteMatcher());
-                yield new BlockSearchTask(world, blockPos, traverser, source, predicate, player);
-            }
-            case TRADE_ITEM -> {
-                ObjectSearchTaskCodecs.TradeItemSearchContext decode = ObjectSearchTaskCodecs.TRADE_ITEM_SEARCH_CODEC.decode(packet.json());
-                BlockPosTraverser traverser = new BlockPosTraverser(world, blockPos, decode.range());
-                ItemStackPredicate predicate = ItemStackPredicate.of(decode.list(), packet.name());
-                yield new TradeItemSearchTask(world, traverser.toBox(), blockPos, predicate, source, player);
-            }
-            case TRADE_ENCHANTED_BOOK -> {
-                ObjectSearchTaskCodecs.TradeEnchantedBookSearchContext decode = ObjectSearchTaskCodecs.TRADE_ENCHANTED_BOOK_SEARCH_CODEC.decode(packet.json());
-                BlockPosTraverser traverser = new BlockPosTraverser(world, blockPos, decode.range());
-                EnchantedBookPredicate predicate = EnchantedBookPredicate.of(server, decode.list(), packet.name());
-                yield new TradeEnchantedBookSearchTask(world, traverser.toBox(), blockPos, source, predicate, player);
-            }
-            default -> null;
-        };
-        if (serverTask == null) {
-            return;
+            taskManager.addTask(serverTask);
+        } catch (CommandSyntaxException e) {
+            CommandUtils.handlingException(e, source);
         }
-        CommandUtils.handlingException(() -> taskManager.addTask(serverTask), source);
     }
 
     private void checkPermission(ObjectSearchTaskC2SPacket.Type type, CommandSourceStack source) throws CommandSyntaxException {
-        CommandPermission permission = switch (type) {
-            case ITEM -> PermissionManager.getPermission(FinderCommand.FINDER_ITEM);
-            case OFFLINE_PLAYER_ITEM -> PermissionManager.getPermission(FinderCommand.FINDER_ITEM_FROM_OFFLINE_PLAYER);
-            case BLOCK -> PermissionManager.getPermission(FinderCommand.FINDER_BLOCK);
-            default -> null;
-        };
-        if (permission == null || permission.test(source)) {
-            return;
+        if (CarpetOrgAdditionSettings.COMMAND_FINDER.value().hasPermission(source)) {
+            CommandPermission permission = switch (type) {
+                case ITEM -> PermissionManager.getPermission(FinderCommand.FINDER_ITEM);
+                case OFFLINE_PLAYER_ITEM ->
+                        PermissionManager.getPermission(FinderCommand.FINDER_ITEM_FROM_OFFLINE_PLAYER);
+                case BLOCK -> PermissionManager.getPermission(FinderCommand.FINDER_BLOCK);
+                case TRADE_ITEM, TRADE_ENCHANTED_BOOK -> PermissionManager.getPermission(FinderCommand.FINDER_TRADE);
+                case INVALID -> CommandPermission.REJECT;
+            };
+            if (permission != null && permission.test(source)) {
+                return;
+            }
         }
         throw CommandUtils.createException(LocalizationKeys.Operation.INSUFFICIENT_PERMISSIONS.translate());
     }

@@ -24,7 +24,7 @@ public class KillCommandMixin {
     private static void execute(CallbackInfoReturnable<Integer> cir, @Local(argsOnly = true, name = "victims") LocalRef<Collection<? extends Entity>> reference) throws CommandSyntaxException {
         if (CarpetOrgAdditionSettings.CREATIVE_IMMUNE_KILL.value()) {
             Collection<? extends Entity> entities = reference.get();
-            List<? extends Entity> list = entities.stream().filter(entity -> !isCreativePlayer(entity)).toList();
+            List<? extends Entity> list = entities.stream().filter(entity -> !isCreativeOrSpectatorPlayer(entity)).toList();
             if (list.isEmpty()) {
                 throw CommandUtils.createEntityNotFoundException();
             }
@@ -34,7 +34,7 @@ public class KillCommandMixin {
 
     // 指定玩家是否是创造或旁观模式的玩家
     @Unique
-    private static boolean isCreativePlayer(Entity entity) {
+    private static boolean isCreativeOrSpectatorPlayer(Entity entity) {
         if (entity instanceof ServerPlayer player) {
             return player.isCreative() || player.isSpectator();
         }

@@ -11,8 +11,8 @@ public final class RuleContext<T> {
     private final Class<T> type;
     private final Collection<String> categories;
     private final Collection<String> suggestions;
-    private final boolean isRemove;
-    private final boolean isHidden;
+    private final boolean removed;
+    private final boolean hidden;
     @Nullable
     private final CustomRuleControl<T> control;
     private final T value;
@@ -29,8 +29,8 @@ public final class RuleContext<T> {
             List<BooleanSupplier> conditions,
             Collection<String> categories,
             Collection<String> suggestions,
-            boolean isRemove,
-            boolean isHidden,
+            boolean removed,
+            boolean hidden,
             @Nullable CustomRuleControl<T> control
     ) {
         this.name = name;
@@ -40,8 +40,8 @@ public final class RuleContext<T> {
         this.type = type;
         this.categories = categories;
         this.suggestions = suggestions;
-        this.isRemove = isRemove;
-        this.isHidden = isHidden;
+        this.removed = removed;
+        this.hidden = hidden;
         this.control = control;
     }
 
@@ -63,12 +63,12 @@ public final class RuleContext<T> {
 
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     public boolean isHidden() {
-        return this.isHidden;
+        return this.hidden;
     }
 
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
-    public boolean isRemove() {
-        return this.isRemove;
+    public boolean isRemoved() {
+        return this.removed;
     }
 
     @Nullable
